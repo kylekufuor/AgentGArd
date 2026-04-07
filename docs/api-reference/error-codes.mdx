@@ -1,0 +1,42 @@
+---
+title: Error Codes
+description: HTTP status codes and error codes returned by the AgentGard API
+---
+
+# Error Codes
+
+All errors return a JSON object with `error.code` and `error.message`.
+
+## HTTP status codes
+
+| HTTP | Code | Description |
+|------|------|-------------|
+| 400 | `INVALID_INPUT` | Missing or oversized input field |
+| 401 | `UNAUTHORIZED` | Invalid or missing API key |
+| 402 | `QUOTA_EXCEEDED` | Free plan scan limit reached |
+| 422 | `VALIDATION_ERROR` | Request body failed validation |
+| 429 | `RATE_LIMITED` | Too many requests |
+| 500 | `INTERNAL_ERROR` | Server error |
+
+## Example error
+
+```json
+{
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "Too many requests. Retry after 12 seconds."
+  }
+}
+```
+
+## Rate limit headers
+
+Every response includes rate limit information:
+
+```
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1712240520
+```
+
+When you receive a 429 response, wait until the `X-RateLimit-Reset` timestamp before retrying.

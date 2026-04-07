@@ -1,0 +1,415 @@
+@import "tailwindcss";
+
+:root {
+  /* ── Surfaces ── */
+  --bg-base: #111111;
+  --bg-card: #2D2C2C;
+  --bg-elevated: #222222;
+  --bg-hover: #222222;
+  --bg-input: #222222;
+  --sidebar: #2D2B2B;
+
+  /* ── Borders ── */
+  --border: #2A2A2A;
+  --border-hover: #333333;
+  --border-strong: #444444;
+  --border-accent: #F6821F40;
+  --border-accent-subtle: #F6821F20;
+
+  /* ── Text ── */
+  --text-primary: #F5F5F5;
+  --text-secondary: #888888;
+  --text-muted: #555555;
+  --text-dim: #444444;
+
+  /* ── Spacing ── */
+  --card-padding: 28px;
+  --card-padding-lg: 36px 40px;
+  --card-gap: 16px;
+  --section-gap: 20px;
+  --content-padding-x: 40px;
+  --content-padding-y: 32px;
+  --content-max-width: 920px;
+  --row-height: 52px;
+  --row-padding-x: 20px;
+
+  /* ── Typography scale (Tavily-inspired, +1px readability bump) ── */
+  --text-hero: 44px;          /* plan hero name — w600 display */
+  --text-stat: 40px;          /* stat card numbers — w600 display */
+  --text-price: 36px;         /* plan price — w600 display */
+  --text-page-title: 28px;    /* page headings — w600 display */
+  --text-section-title: 20px; /* card/section titles — w500-600 body */
+  --text-body-lg: 18px;       /* primary descriptions — w400 body */
+  --text-body: 16px;          /* standard body, nav, table cells — w400 body */
+  --text-body-sm: 14px;       /* secondary body, buttons, inputs — w400 body */
+  --text-meta: 14px;          /* muted info, timestamps, footer — w400 body */
+  --text-label: 14px;         /* column headers, labels — w500 body uppercase */
+  --text-badge: 14px;         /* badges, pills — w600 body */
+  --text-mono: 16px;          /* API keys, scan IDs — w400 mono */
+  --text-mono-sm: 14px;       /* masked keys, timestamps — w400 mono */
+
+  /* ── Line heights ── */
+  --lh-tight: 1.2;
+  --lh-normal: 1.5;
+  --lh-relaxed: 1.7;
+
+  /* ── Shadows (dark mode default) ── */
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.4), 0 4px 12px rgba(0,0,0,0.25);
+  --shadow-hero: 0 1px 3px rgba(0,0,0,0.5), 0 8px 24px rgba(0,0,0,0.30);
+  --shadow-stat: 0 1px 2px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.20);
+  --shadow-subtle: 0 1px 2px rgba(0,0,0,0.3), 0 2px 8px rgba(0,0,0,0.15);
+  --shadow-sidebar: 4px 0 24px rgba(0,0,0,0.30);
+  --shadow-nav: 0 1px 0 rgba(255,255,255,0.05), 0 4px 16px rgba(0,0,0,0.40);
+  --shadow-modal: 0 8px 32px rgba(0,0,0,0.40), 0 24px 48px rgba(0,0,0,0.40);
+
+  /* ── Accent ── */
+  --accent: #F6821F;
+  --accent-hover: #E07016;
+  --accent-glow: rgba(246, 130, 31, 0.12);
+  --accent-glow-strong: rgba(246, 130, 31, 0.25);
+
+  /* ── Semantic ── */
+  --success: #22C55E;
+  --success-dim: rgba(34, 197, 94, 0.12);
+  --danger: #EF4444;
+  --danger-dim: rgba(239, 68, 68, 0.12);
+  --warning: #F59E0B;
+
+  /* ── Glass surfaces ── */
+  --bg-card-glass: rgba(45,44,44,0.6);
+  --bg-card-glass-hover: rgba(45,44,44,0.7);
+  --bg-card-glass-weak: rgba(45,44,44,0.5);
+  --bg-card-glass-strong: rgba(45,44,44,0.7);
+  --bg-card-glass-dim: rgba(45,44,44,0.4);
+  --bg-card-glass-heavy: rgba(45,44,44,0.9);
+  --bg-page-solid: #1A1919;
+  --bg-sidebar-glass: rgba(45,43,43,0.75);
+  --bg-input-glass: rgba(255,255,255,0.04);
+  --bg-hover-glass: rgba(255,255,255,0.05);
+  --bg-subtle-glass: rgba(255,255,255,0.03);
+  --border-card-glass: rgba(255,255,255,0.06);
+  --border-input-glass: rgba(255,255,255,0.1);
+  --border-strong-glass: rgba(255,255,255,0.08);
+  --border-subtle-glass: rgba(255,255,255,0.05);
+  --border-divider: rgba(255,255,255,0.04);
+  --text-heading: #F5F5F5;
+  --text-label-dim: #555;
+  --text-label-faint: #444;
+  --text-ghost: #333;
+  --btn-ghost-bg: rgba(255,255,255,0.08);
+  --btn-ghost-border: rgba(255,255,255,0.08);
+  --btn-ghost-color: #888;
+  --btn-secondary-bg: rgba(255,255,255,0.04);
+  --btn-secondary-border: rgba(255,255,255,0.08);
+  --btn-secondary-color: #888;
+  --toggle-off-bg: rgba(255,255,255,0.1);
+  --code-block-bg: rgba(255,255,255,0.04);
+  --code-block-border: rgba(255,255,255,0.08);
+  --tab-active-color: #F5F5F5;
+  --tab-inactive-color: #555;
+  --usage-bar-track: rgba(255,255,255,0.06);
+  --divider-line: rgba(255,255,255,0.06);
+  --divider-separator: rgba(255,255,255,0.08);
+
+  /* ── Fonts ── */
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+/* ── Light mode — applied when html lacks .dark class ── */
+:root:not(.dark) {
+  --bg-base: #F5F4F0;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #EEEDEA;
+  --bg-hover: rgba(0,0,0,0.04);
+  --bg-input: rgba(0,0,0,0.04);
+  --sidebar: #F0EFEB;
+  --border: #E2E2DF;
+  --border-hover: #D8D8D4;
+  --border-strong: #C5C5C3;
+  --border-accent: rgba(246,130,31,0.25);
+  --border-accent-subtle: rgba(246,130,31,0.15);
+  --text-primary: #111111;
+  --text-secondary: #777777;
+  --text-muted: #AAAAAA;
+  --text-dim: #BBBBBB;
+  --accent-glow: rgba(246, 130, 31, 0.08);
+  --accent-glow-strong: rgba(246, 130, 31, 0.15);
+  --success-dim: rgba(34, 197, 94, 0.08);
+  --danger-dim: rgba(239, 68, 68, 0.08);
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.10);
+  --shadow-hero: 0 1px 3px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.12);
+  --shadow-stat: 0 1px 2px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.10);
+  --shadow-subtle: 0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.07);
+  --shadow-sidebar: 4px 0 24px rgba(0,0,0,0.10);
+  --shadow-nav: 0 1px 0 rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.08);
+  --shadow-modal: 0 8px 32px rgba(0,0,0,0.20), 0 24px 48px rgba(0,0,0,0.15);
+  --bg-card-glass: #FFFFFF;
+  --bg-card-glass-hover: #FFFFFF;
+  --bg-card-glass-weak: #FFFFFF;
+  --bg-card-glass-strong: #FFFFFF;
+  --bg-card-glass-dim: #F8F7F3;
+  --bg-card-glass-heavy: #FFFFFF;
+  --bg-page-solid: #F5F4F0;
+  --bg-sidebar-glass: #F0EFEB;
+  --bg-input-glass: rgba(0,0,0,0.03);
+  --bg-hover-glass: rgba(0,0,0,0.05);
+  --bg-subtle-glass: rgba(0,0,0,0.025);
+  --border-card-glass: #E2E2DF;
+  --border-input-glass: #D8D8D4;
+  --border-strong-glass: #DDDDD9;
+  --border-subtle-glass: #E8E8E5;
+  --border-divider: rgba(0,0,0,0.07);
+  --text-heading: #111111;
+  --text-label-dim: #777777;
+  --text-label-faint: #AAAAAA;
+  --text-ghost: #BBBBBB;
+  --btn-ghost-bg: rgba(0,0,0,0.04);
+  --btn-ghost-border: #DDDDD9;
+  --btn-ghost-color: #555555;
+  --btn-secondary-bg: rgba(0,0,0,0.03);
+  --btn-secondary-border: #DDDDD9;
+  --btn-secondary-color: #555555;
+  --toggle-off-bg: #D8D8D4;
+  --code-block-bg: #EEEDEA;
+  --code-block-border: #DDDDD9;
+  --tab-active-color: #111111;
+  --tab-inactive-color: #777777;
+  --usage-bar-track: rgba(0,0,0,0.10);
+  --divider-line: rgba(0,0,0,0.07);
+  --divider-separator: rgba(0,0,0,0.10);
+}
+
+/* Legacy data-theme support */
+[data-theme="light"] {
+  --bg-base: #F5F4F0;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #EEEDEA;
+  --bg-hover: rgba(0,0,0,0.04);
+  --bg-input: rgba(0,0,0,0.04);
+  --sidebar: #F0EFEB;
+  --border: #E2E2DF;
+  --border-hover: #D8D8D4;
+  --border-strong: #C5C5C3;
+  --text-primary: #111111;
+  --text-secondary: #777777;
+  --text-muted: #AAAAAA;
+  --text-dim: #BBBBBB;
+  --accent-glow: rgba(246, 130, 31, 0.08);
+  --accent-glow-strong: rgba(246, 130, 31, 0.15);
+  --success-dim: rgba(34, 197, 94, 0.08);
+  --danger-dim: rgba(239, 68, 68, 0.08);
+  --bg-card-glass: #FFFFFF;
+  --bg-card-glass-hover: #FFFFFF;
+  --bg-card-glass-weak: #FFFFFF;
+  --bg-card-glass-strong: #FFFFFF;
+  --bg-card-glass-dim: #F8F7F3;
+  --bg-card-glass-heavy: #FFFFFF;
+  --bg-page-solid: #F5F4F0;
+  --bg-sidebar-glass: #F0EFEB;
+  --bg-input-glass: rgba(0,0,0,0.03);
+  --bg-hover-glass: rgba(0,0,0,0.05);
+  --bg-subtle-glass: rgba(0,0,0,0.025);
+  --border-card-glass: #E2E2DF;
+  --border-input-glass: #D8D8D4;
+  --border-strong-glass: #DDDDD9;
+  --border-subtle-glass: #E8E8E5;
+  --border-divider: rgba(0,0,0,0.07);
+  --text-heading: #111111;
+  --text-label-dim: #777777;
+  --text-label-faint: #AAAAAA;
+  --text-ghost: #BBBBBB;
+  --btn-ghost-bg: rgba(0,0,0,0.04);
+  --btn-ghost-border: #DDDDD9;
+  --btn-ghost-color: #555555;
+  --btn-secondary-bg: rgba(0,0,0,0.03);
+  --btn-secondary-border: #DDDDD9;
+  --btn-secondary-color: #555555;
+  --toggle-off-bg: #D8D8D4;
+  --code-block-bg: #EEEDEA;
+  --code-block-border: #DDDDD9;
+  --tab-active-color: #111111;
+  --tab-inactive-color: #777777;
+  --usage-bar-track: rgba(0,0,0,0.10);
+  --divider-line: rgba(0,0,0,0.07);
+  --divider-separator: rgba(0,0,0,0.10);
+}
+
+:root:not(.dark) body::before,
+[data-theme="light"] body::before {
+  opacity: 0;
+}
+
+/* Light mode card overrides */
+:root:not(.dark) .ag-card,
+[data-theme="light"] .ag-card {
+  background: #FFFFFF;
+  border-color: #E8E8E6;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root:not(.dark) .ag-card:hover,
+[data-theme="light"] .ag-card:hover {
+  background: #FFFFFF;
+  border-color: rgba(246,130,31,0.25);
+}
+:root:not(.dark) .ag-glow-card,
+[data-theme="light"] .ag-glow-card {
+  background: #FFFFFF;
+  border-color: #E8E8E6;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root:not(.dark) .ag-key-pill,
+[data-theme="light"] .ag-key-pill {
+  background: linear-gradient(90deg, #F3F3F0 0%, #E8E8E5 50%, #F3F3F0 100%);
+}
+
+@theme inline {
+  --color-background: var(--bg-base);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-body), "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: var(--font-display), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", monospace;
+}
+
+body {
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-body), "IBM Plex Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Noise texture overlay ── */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 256px 256px;
+}
+
+/* ── Card base ── */
+/* ── Card glass ── */
+.ag-card {
+  background: var(--bg-card-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-card-glass);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+  transition: all 200ms ease;
+}
+.ag-card:hover {
+  border-color: rgba(246, 130, 31, 0.25);
+  background: var(--bg-card-glass-hover);
+}
+
+/* ── Stats glass (stronger) ── */
+.ag-glow-card {
+  background: var(--bg-card-glass-weak);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong-glass);
+  border-radius: 14px;
+  transition: all 250ms ease;
+}
+.ag-glow-card:hover {
+  border-color: rgba(246, 130, 31, 0.25);
+  background: var(--bg-card-glass-strong);
+  box-shadow: 0 0 20px var(--accent-glow), inset 0 0 20px rgba(246, 130, 31, 0.03);
+}
+
+/* ── Staggered fade-up animation ── */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ag-animate {
+  animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0;
+}
+.ag-delay-1 { animation-delay: 0.05s; }
+.ag-delay-2 { animation-delay: 0.1s; }
+.ag-delay-3 { animation-delay: 0.15s; }
+.ag-delay-4 { animation-delay: 0.2s; }
+.ag-delay-5 { animation-delay: 0.25s; }
+.ag-delay-6 { animation-delay: 0.3s; }
+
+/* ── Pulse ── */
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ── Shimmer for key pill ── */
+@keyframes shimmer {
+  0% { background-position: -200px 0; }
+  100% { background-position: 200px 0; }
+}
+.ag-key-pill {
+  background: linear-gradient(90deg, #1E1E22 0%, #2A2A2E 50%, #1E1E22 100%);
+  background-size: 400px 100%;
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+/* ── Live dot pulse ── */
+@keyframes ag-pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ── Status pill pulse (incident) ── */
+@keyframes ag-status-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ── Usage bar glow ── */
+.ag-usage-bar {
+  position: relative;
+}
+.ag-usage-bar::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 6px;
+  background: var(--accent-glow);
+  filter: blur(6px);
+  opacity: 0.5;
+  z-index: -1;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-hover);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+/* ── Selection ── */
+::selection {
+  background: var(--accent-glow-strong);
+  color: var(--text-primary);
+}

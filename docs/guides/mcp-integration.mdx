@@ -1,0 +1,50 @@
+---
+title: MCP Integration
+description: Connect AgentGard to Claude Code, Cursor, and Windsurf via MCP
+---
+
+# MCP Integration
+
+AgentGard provides a remote MCP (Model Context Protocol) server that lets AI coding tools scan inputs directly.
+
+## Supported tools
+
+- Claude Code
+- Cursor
+- Windsurf
+- Any MCP-compatible client
+
+## Generate your MCP URL
+
+1. Go to your [dashboard](https://app.agentgard.dev/dashboard)
+2. Expand the **Remote MCP** section
+3. Select an API key
+4. Click **Generate MCP Link**
+5. Copy the URL
+
+Your MCP URL looks like:
+```
+https://mcp.agentgard.dev/sse?key=ag_live_sk_your_key
+```
+
+## Configure in Claude Code
+
+Add to your Claude Code MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "agentgard": {
+      "url": "https://mcp.agentgard.dev/sse?key=ag_live_sk_your_key"
+    }
+  }
+}
+```
+
+## Configure in Cursor
+
+In Cursor settings, add the MCP server URL under the MCP configuration section.
+
+## Security
+
+The API key is embedded in the URL. Keep the URL private and do not commit it to version control. Use environment variables when possible.

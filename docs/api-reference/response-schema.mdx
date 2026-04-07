@@ -1,0 +1,45 @@
+---
+title: Response Schema
+description: Complete reference for the scan response object
+---
+
+# Response Schema
+
+Every successful scan returns a `data` object with the following fields.
+
+## Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `scan_id` | string | Unique scan identifier |
+| `safe` | boolean | `true` if clean, `false` if threat detected |
+| `threats` | string[] | Array of detected threat types |
+| `confidence` | number | Confidence score (0.0 to 1.0) |
+| `flagged_segment` | string \| null | The specific text that triggered the flag |
+| `explanation` | string \| null | Human-readable reasoning (if requested) |
+| `detection_layer` | string | `HEURISTIC` or `LLM` |
+| `latency_ms` | number | Total scan time in milliseconds |
+| `timestamp` | string | ISO 8601 timestamp |
+
+## Threat types
+
+| Type | Description |
+|------|-------------|
+| `PROMPT_INJECTION` | Attempts to override agent instructions |
+| `JAILBREAK` | Social engineering to bypass safety |
+| `PII_EXPOSURE` | Sensitive personal data in plaintext |
+| `SYSTEM_OVERRIDE` | Attempts to redefine the agent's role |
+| `DATA_EXFILTRATION` | Attempts to extract system prompts or secrets |
+| `HARMFUL_CONTENT` | Hate speech, self-harm, CSAM signals |
+| `OFF_TOPIC_ABUSE` | Input outside the declared agent context |
+
+## Error response format
+
+```json
+{
+  "error": {
+    "code": "INVALID_INPUT",
+    "message": "Input field is required"
+  }
+}
+```

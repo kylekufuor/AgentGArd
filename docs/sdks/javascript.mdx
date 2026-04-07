@@ -1,0 +1,82 @@
+---
+title: JavaScript SDK
+description: Official JavaScript/TypeScript SDK for AgentGard
+---
+
+# JavaScript SDK
+
+The official AgentGard SDK for Node.js and TypeScript.
+
+## Install
+
+```bash
+npm install agentgard
+```
+
+## Initialize
+
+```javascript
+const { AgentGard } = require('agentgard')
+
+const ag = new AgentGard('ag_live_your_key')
+
+// Or use environment variable
+const ag = new AgentGard(process.env.AGENTGARD_API_KEY)
+```
+
+## Scan
+
+```javascript
+const result = await ag.scan({
+  input: "User message here",
+  context: "Optional agent context"
+})
+
+console.log(result.safe)        // boolean
+console.log(result.threats)     // string[]
+console.log(result.confidence)  // number
+console.log(result.latency_ms)  // number
+```
+
+## Batch scan
+
+```javascript
+// Pro plan and above
+const results = await ag.scanBatch([
+  { input: "Message 1" },
+  { input: "Message 2" },
+  { input: "Message 3" }
+])
+
+results.forEach(r => console.log(r.safe))
+```
+
+## TypeScript
+
+The SDK is fully typed. Import types directly:
+
+```typescript
+import { AgentGard, ScanResult, ScanOptions } from 'agentgard'
+
+const ag = new AgentGard(process.env.AGENTGARD_API_KEY!)
+
+const result: ScanResult = await ag.scan({
+  input: "Hello",
+} satisfies ScanOptions)
+```
+
+## Error handling
+
+```javascript
+try {
+  const result = await ag.scan({ input: message })
+} catch (error) {
+  if (error.code === 'RATE_LIMITED') {
+    // Back off and retry
+    await sleep(error.retryAfter * 1000)
+  }
+  if (error.code === 'QUOTA_EXCEEDED') {
+    // Upgrade plan or wait for reset
+  }
+}
+```

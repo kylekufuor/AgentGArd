@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Models ──────────────────────────────────────────────────────────────────
+
+model User {
+  id               String               @id @default(cuid())
+  clerkId          String               @unique
+  email            String               @unique
+  name             String?
+  displayName      String?
+  plan                 String               @default("FREE")
+  stripeCustomerId     String?              @unique
+  stripeSubscriptionId String?              @unique
+  scanLimit            Int                  @default(1000)
+  payAsYouGo           Boolean              @default(false)
+  usageAlerts          Boolean              @default(true)
+  usageThreshold       Int                  @default(80)
+  threatAlerts         Boolean              @default(false)
+  threatAlertFrequency String               @default("immediate")
+  marketingEmails      Boolean              @default(false)
+  theme                String               @default("dark")
+  createdAt            DateTime             @default(now())
+
+  apiKeys             ApiKey[]
+  scans               Scan[]
+  usageRecords        UsageRecord[]
+  blockResponseConfig BlockResponseConfig?
+  webhookConfig       WebhookConfig?
+
+  @@map("users")
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String
+  key         String    @unique
+  encryptedKey String?
+  keyPreview  String
+  environment String    @default("LIVE")
+  isActive    Boolean   @default(true)
+  usageCount  Int       @default(0)
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scans Scan[]
+  threatConfig ApiKeyThreatConfig?
+
+  @@index([userId])
+  @@index([key])
+  @@map("api_keys")
+}
+
+model ApiKeyThreatConfig {
+  id                  String   @id @default(cuid())
+  apiKeyId            String   @unique
+  apiKey              ApiKey   @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  promptInjection     Boolean  @default(true)
+  jailbreak           Boolean  @default(true)
+  piiExfiltration     Boolean  @default(true)
+  roleOverride        Boolean  @default(true)
+  systemPromptLeak    Boolean  @default(true)
+  obfuscatedInjection Boolean  @default(true)
+  taskHijack          Boolean  @default(true)
+
+  updatedAt           DateTime @updatedAt
+  createdAt           DateTime @default(now())
+
+  @@map("api_key_threat_configs")
+}
+
+model Scan {
+  id             String   @id @default(cuid())
+  userId         String
+  apiKeyId       String
+  input          String
+  inputHash      String
+  agentContext   String?
+  safe           Boolean
+  threats        String[]
+  confidence     Float
+  flaggedSegment String?
+  detectionLayer String
+  latencyMs      Int
+  llmModel       String?
+  llmTokensUsed  Int?
+  mlScore        Float?
+  createdAt      DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiKey ApiKey  @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([apiKeyId])
+  @@index([createdAt])
+  @@map("scans")
+}
+
+model UsageRecord {
+  id           String   @id @default(cuid())
+  userId       String
+  periodStart  DateTime
+  periodEnd    DateTime
+  scansUsed    Int      @default(0)
+  scansLimit   Int
+  overageScans Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("usage_records")
+}
+
+model WebhookConfig {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  url       String
+  secret    String
+  events    String[]
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("webhook_configs")
+}
+
+model BlockResponseConfig {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  theme          String   @default("dark")
+  blockMode      String   @default("branded")
+  customMessage  String?
+  showBranding   Boolean  @default(true)
+  showThreatType Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("block_response_configs")
+}

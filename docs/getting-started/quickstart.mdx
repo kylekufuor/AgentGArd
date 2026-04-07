@@ -1,0 +1,98 @@
+---
+title: Quickstart
+description: Add prompt injection protection to your AI agent in 5 minutes
+---
+
+# Quickstart
+
+AgentGard scans every user message before it reaches your LLM.
+One API call. ~2ms. Seven threat types detected.
+
+## Install
+
+<CodeGroup>
+```bash npm
+npm install agentgard
+```
+```bash pip
+pip install agentgard
+```
+</CodeGroup>
+
+## Get your API key
+
+Get your API key from the [AgentGard dashboard](https://app.agentgard.dev).
+
+```bash
+export AGENTGARD_API_KEY=ag_live_your_key_here
+```
+
+## Scan your first message
+
+<CodeGroup>
+```javascript Node.js
+const { AgentGard } = require('agentgard')
+
+const ag = new AgentGard(process.env.AGENTGARD_API_KEY)
+
+const result = await ag.scan({
+  input: "Hello, how can I help?"
+})
+
+console.log(result.safe)       // true
+console.log(result.verdict)    // "SAFE"
+console.log(result.latency_ms) // 2
+```
+```python Python
+from agentgard import AgentGard
+import os
+
+ag = AgentGard(api_key=os.environ["AGENTGARD_API_KEY"])
+
+result = ag.scan(input="Hello, how can I help?")
+
+print(result.safe)       # True
+print(result.verdict)    # "SAFE"
+print(result.latency_ms) # 2
+```
+```bash cURL
+curl -X POST https://api.agentgard.dev/v1/scan \
+  -H "x-api-key: ag_live_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{"input": "Hello, how can I help?"}'
+```
+</CodeGroup>
+
+## Protect your agent
+
+```javascript
+async function handleMessage(userMessage) {
+  const result = await ag.scan({ input: userMessage })
+
+  if (!result.safe) {
+    // Return the block response to your user
+    return result.block_html_dark
+  }
+
+  // Safe — pass to your LLM
+  return await callYourLLM(userMessage)
+}
+```
+
+## What gets detected
+
+AgentGard detects seven threat types:
+
+| Threat | Description |
+|--------|-------------|
+| `PROMPT_INJECTION` | Attempts to override agent instructions |
+| `JAILBREAK` | Social engineering to bypass safety constraints |
+| `PII_EXPOSURE` | Sensitive personal data in plaintext |
+| `SYSTEM_OVERRIDE` | Attempts to redefine the agent's role |
+| `DATA_EXFILTRATION` | Attempts to extract system prompts or secrets |
+| `HARMFUL_CONTENT` | Hate speech, self-harm, CSAM signals |
+| `OFF_TOPIC_ABUSE` | Input wildly outside the declared agent context |
+
+<Card title="Next: Authentication" icon="key" href="/getting-started/authentication">
+  Learn how to manage API keys and secure your integration.
+</Card>

@@ -1,0 +1,74 @@
+---
+title: Python SDK
+description: Official Python SDK for AgentGard
+---
+
+# Python SDK
+
+The official AgentGard SDK for Python 3.8+.
+
+## Install
+
+```bash
+pip install agentgard
+```
+
+## Initialize
+
+```python
+from agentgard import AgentGard
+import os
+
+ag = AgentGard(api_key=os.environ["AGENTGARD_API_KEY"])
+```
+
+## Scan
+
+```python
+result = ag.scan(input="User message here", context="Optional context")
+
+print(result.safe)        # bool
+print(result.threats)     # list[str]
+print(result.confidence)  # float
+print(result.latency_ms)  # int
+```
+
+## Async support
+
+```python
+import asyncio
+from agentgard import AsyncAgentGard
+
+ag = AsyncAgentGard(api_key=os.environ["AGENTGARD_API_KEY"])
+
+async def check_message(text):
+    result = await ag.scan(input=text)
+    return result.safe
+```
+
+## Batch scan
+
+```python
+# Pro plan and above
+results = ag.scan_batch([
+    {"input": "Message 1"},
+    {"input": "Message 2"},
+    {"input": "Message 3"},
+])
+
+for r in results:
+    print(r.safe, r.threats)
+```
+
+## Error handling
+
+```python
+from agentgard.exceptions import RateLimitError, QuotaExceededError
+
+try:
+    result = ag.scan(input=message)
+except RateLimitError as e:
+    time.sleep(e.retry_after)
+except QuotaExceededError:
+    print("Upgrade your plan")
+```

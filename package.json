@@ -1,0 +1,28 @@
+{
+  "name": "agentgard",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"pnpm --filter @agentgard/api dev\" \"pnpm --filter @agentgard/web dev\" --names \"api,web\" --prefix-colors \"red,blue\"",
+    "marketing": "pnpm --filter @agentgard/marketing dev",
+    "db:seed": "pnpm --filter @agentgard/db seed",
+    "check:docs": "bash scripts/check-docs.sh",
+    "build": "pnpm check:docs && pnpm -r run build",
+    "lint": "pnpm -r run lint"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ]
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

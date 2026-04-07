@@ -1,0 +1,56 @@
+---
+title: CrewAI
+description: Integrate AgentGard with CrewAI multi-agent systems
+---
+
+# CrewAI Integration
+
+Protect your CrewAI agents by scanning inputs before task execution.
+
+## Setup
+
+```bash
+pip install agentgard crewai
+```
+
+## Usage
+
+```python
+from agentgard import AgentGard
+from crewai import Agent, Task, Crew
+import os
+
+ag = AgentGard(api_key=os.environ["AGENTGARD_API_KEY"])
+
+def safe_task_callback(task_output):
+    """Scan task inputs before execution"""
+    scan = ag.scan(input=task_output.raw_output)
+
+    if not scan.safe:
+        print(f"Threat detected: {scan.threats[0]}")
+        return "Task blocked: unsafe content detected"
+
+    return task_output.raw_output
+
+# Create agents with safety scanning
+researcher = Agent(
+    role="Researcher",
+    goal="Find information about the topic",
+    backstory="You are a research assistant",
+    verbose=True
+)
+
+task = Task(
+    description="Research the given topic",
+    agent=researcher,
+    callback=safe_task_callback
+)
+
+crew = Crew(
+    agents=[researcher],
+    tasks=[task],
+    verbose=True
+)
+
+result = crew.kickoff(inputs={"topic": "AI safety"})
+```

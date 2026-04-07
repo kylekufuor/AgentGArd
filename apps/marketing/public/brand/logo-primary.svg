@@ -1,0 +1,10 @@
+<svg width="210" height="44" viewBox="0 0 210 44" xmlns="http://www.w3.org/2000/svg">
+  <line x1="26" y1="5" x2="26" y2="1" stroke="#F6821F" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="14" y="5" width="24" height="16" rx="6" fill="#F6821F"/>
+  <rect x="14" y="5" width="24" height="16" rx="6" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <rect x="17" y="9" width="6" height="5" rx="2.5" fill="#ffffff"/>
+  <rect x="29" y="9" width="6" height="5" rx="2.5" fill="#ffffff"/>
+  <path d="M26 43 C26 43 5 32 5 20 L5 10 L26 4 L47 10 L47 20 C47 32 26 43 26 43 Z" fill="#F6821F"/>
+  <path d="M14 20 L21 27 L38 12" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="28" font-family="-apple-system,BlinkMacSystemFont,'Inter','Helvetica Neue',sans-serif" font-size="22" font-weight="600" fill="#F6821F" letter-spacing="-0.5">AgentGard</text>
+</svg>

@@ -1,0 +1,43 @@
+---
+title: Authentication
+description: Manage API keys and secure your AgentGard integration
+---
+
+# Authentication
+
+AgentGard uses API keys to authenticate requests. Include your key in the `x-api-key` header with every request.
+
+## API key format
+
+| Environment | Prefix | Example |
+|-------------|--------|---------|
+| Live | `ag_live_` | `ag_live_sk_7f3a9b2c1d8e...` |
+| Test | `ag_test_` | `ag_test_sk_4a2b8c1d3e7f...` |
+
+## Create a key
+
+1. Go to your [dashboard](https://app.agentgard.dev/dashboard)
+2. Click **+ Add Key** in the API Keys section
+3. Name your key (e.g. "production", "staging")
+4. Choose **Live** or **Test** environment
+5. Copy the key immediately — it is only shown once
+
+## Key limits by plan
+
+| Plan | Max keys |
+|------|----------|
+| Free | 2 |
+| Starter | 5 |
+| Pro | Unlimited |
+| Scale | Unlimited |
+
+## Security best practices
+
+- Store keys in environment variables, never in code
+- Use test keys for development, live keys for production
+- Rotate keys regularly via Settings > Keys
+- Revoke compromised keys immediately
+
+<Card title="Next: Your First Scan" icon="shield" href="/getting-started/your-first-scan">
+  Make your first API call and see AgentGard in action.
+</Card>

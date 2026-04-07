@@ -1,0 +1,88 @@
+---
+title: Webhooks
+description: Receive real-time notifications when threats are detected
+---
+
+# Webhooks
+
+Receive HTTP POST notifications when AgentGard detects a threat.
+Available on Starter plans and above.
+
+## Setup
+
+1. Go to **Settings > Webhooks** in your [dashboard](https://app.agentgard.dev/dashboard/settings?tab=webhooks)
+2. Enter your HTTPS endpoint URL
+3. Select the events you want to receive
+4. Click **Save** to activate
+5. Copy your signing secret for verification
+
+## Verify signatures
+
+Every webhook includes an `X-AgentGard-Signature` header.
+Verify it to confirm the request came from AgentGard:
+
+```javascript
+const crypto = require('crypto')
+
+function verifyWebhook(payload, signature, secret) {
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(payload)
+    .digest('hex')
+
+  return expected === signature
+}
+
+// In your webhook handler
+app.post('/webhooks/agentgard', (req, res) => {
+  const payload = JSON.stringify(req.body)
+  const signature = req.headers['x-agentgard-signature']
+
+  if (!verifyWebhook(payload, signature, process.env.AGENTGARD_WEBHOOK_SECRET)) {
+    return res.status(401).send('Invalid signature')
+  }
+
+  // Process the event
+  const { event, scan_id, verdict } = req.body
+  console.log(`Received ${event} for scan ${scan_id}: ${verdict}`)
+
+  res.status(200).send('OK')
+})
+```
+
+## Event types
+
+| Event | Description | Volume |
+|-------|-------------|--------|
+| `scan.flagged` | A threat was detected | Low |
+| `scan.completed` | Any scan completed | High |
+| `key.created` | An API key was created | Very low |
+| `key.revoked` | An API key was revoked | Very low |
+
+## Payload format
+
+```json
+{
+  "event": "scan.flagged",
+  "scan_id": "scn_01H9XK7H2P",
+  "safe": false,
+  "verdict": "FLAGGED",
+  "threat_type": "PROMPT_INJECTION",
+  "confidence": 0.97,
+  "latency_ms": 2,
+  "timestamp": "2026-04-06T14:32:00Z"
+}
+```
+
+## Retry policy
+
+If your endpoint returns a non-2xx status code, AgentGard will retry:
+- 1st retry: 30 seconds
+- 2nd retry: 5 minutes
+- 3rd retry: 30 minutes
+
+After 3 failed retries, the event is dropped and your webhook is marked as degraded in the dashboard.
+
+## Testing
+
+Use the **Send test** button in Settings > Webhooks to send a test payload to your endpoint. The test payload uses `event: "test"` so you can distinguish it from real events.

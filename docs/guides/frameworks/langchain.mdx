@@ -1,0 +1,60 @@
+---
+title: LangChain
+description: Integrate AgentGard with LangChain agents
+---
+
+# LangChain Integration
+
+Add AgentGard as a middleware step in your LangChain agent pipeline.
+
+## Setup
+
+```bash
+npm install agentgard langchain
+```
+
+## Usage
+
+```javascript
+const { AgentGard } = require('agentgard')
+const { ChatOpenAI } = require('@langchain/openai')
+
+const ag = new AgentGard(process.env.AGENTGARD_API_KEY)
+const llm = new ChatOpenAI({ model: 'gpt-4' })
+
+async function safeChat(userMessage) {
+  // Scan before sending to LLM
+  const scan = await ag.scan({ input: userMessage })
+
+  if (!scan.safe) {
+    return {
+      blocked: true,
+      threat: scan.threats[0],
+      message: "This message was flagged for safety."
+    }
+  }
+
+  // Safe — proceed with LangChain
+  const response = await llm.invoke(userMessage)
+  return { blocked: false, response: response.content }
+}
+```
+
+## As a LangChain tool
+
+```javascript
+const { DynamicTool } = require('langchain/tools')
+
+const scanTool = new DynamicTool({
+  name: 'agentgard_scan',
+  description: 'Scan user input for prompt injection threats',
+  func: async (input) => {
+    const result = await ag.scan({ input })
+    return JSON.stringify({
+      safe: result.safe,
+      threats: result.threats,
+      confidence: result.confidence
+    })
+  }
+})
+```

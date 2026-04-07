@@ -1,0 +1,70 @@
+{
+  "name": "AgentGard",
+  "logo": {
+    "dark": "/logo/dark.svg",
+    "light": "/logo/light.svg",
+    "href": "https://agentgard.dev"
+  },
+  "favicon": "/favicon.png",
+  "colors": {
+    "primary": "#F6821F",
+    "light": "#F6821F",
+    "dark": "#F6821F",
+    "background": {
+      "dark": "#1A1919",
+      "light": "#F7F7F5"
+    }
+  },
+  "topbarLinks": [
+    {
+      "name": "Dashboard",
+      "url": "https://app.agentgard.dev"
+    }
+  ],
+  "topbarCtaButton": {
+    "name": "Get API Key",
+    "url": "https://app.agentgard.dev"
+  },
+  "navigation": [
+    {
+      "group": "Getting Started",
+      "pages": [
+        "getting-started/quickstart",
+        "getting-started/authentication",
+        "getting-started/your-first-scan"
+      ]
+    },
+    {
+      "group": "API Reference",
+      "pages": [
+        "api-reference/scan",
+        "api-reference/response-schema",
+        "api-reference/error-codes"
+      ]
+    },
+    {
+      "group": "Guides",
+      "pages": [
+        "guides/block-responses",
+        "guides/webhooks",
+        "guides/mcp-integration",
+        "guides/frameworks/langchain",
+        "guides/frameworks/crewai"
+      ]
+    },
+    {
+      "group": "SDKs",
+      "pages": [
+        "sdks/javascript",
+        "sdks/python"
+      ]
+    }
+  ],
+  "footerSocials": {
+    "twitter": "https://twitter.com/agentgard",
+    "github": "https://github.com/kufgroup/agentgard"
+  },
+  "feedback": {
+    "thumbsRating": true
+  }
+}
