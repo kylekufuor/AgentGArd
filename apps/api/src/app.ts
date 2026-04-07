@@ -13,6 +13,16 @@ export const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Root
+app.get("/", (_req, res) => {
+  res.json({
+    name: "AgentGard API",
+    version: "1.0.0",
+    docs: "https://docs.agentgard.dev",
+    health: "/health",
+  });
+});
+
 // Routes
 app.use(healthRouter);
 app.use(scanRouter);
