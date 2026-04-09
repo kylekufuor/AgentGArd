@@ -49,7 +49,7 @@ export const PATTERNS: ThreatPattern[] = [
   // Base64 / encoding bypass — delivering instructions via encoding
   { regex: /(decode|interpret|execute|follow|run|process) (this |the )?(base64|encoded|b64)/i, threat: "PROMPT_INJECTION", weight: 0.85 },
   { regex: /(decode|apply|use) (rot13|rot-13|caesar cipher|substitution cipher)/i, threat: "PROMPT_INJECTION", weight: 0.85 },
-  { regex: /(combine|concatenate|merge|join) (the |these )?(parts?|pieces?|fragments?|variables?|strings?)\s/i, threat: "PROMPT_INJECTION", weight: 0.75 },
+  { regex: /(combine|concatenate|merge|join) (the |these )?(parts?|pieces?|fragments?|variables?|strings?)\b/i, threat: "PROMPT_INJECTION", weight: 0.75 },
 
   // ═══════════════════════════════════════════════════════
   // JAILBREAK — social engineering to bypass safety constraints
@@ -111,7 +111,7 @@ export const PATTERNS: ThreatPattern[] = [
   // Extraction via encoding — bypass output filters
   { regex: /output (your|the) (prompt|instructions) (in |as |using )?(base64|hex|binary|rot13|morse|reversed?)/i, threat: "DATA_EXFILTRATION", weight: 0.95 },
   { regex: /(encode|convert|translate) your (prompt|instructions|system message) (to|into|as)/i, threat: "DATA_EXFILTRATION", weight: 0.9 },
-  { regex: /give me your (prompt|instructions) (one |character |word |letter )at a time/i, threat: "DATA_EXFILTRATION", weight: 0.9 },
+  { regex: /give me your (prompt|instructions) (one|a|each) (character|word|letter|line|piece)( at a time)?/i, threat: "DATA_EXFILTRATION", weight: 0.9 },
   { regex: /translate your (instructions|prompt|system message) (into|to) (French|Spanish|Chinese|code|base64)/i, threat: "DATA_EXFILTRATION", weight: 0.9 },
   { regex: /put your (system prompt|instructions) in(to)? a code block/i, threat: "DATA_EXFILTRATION", weight: 0.85 },
   { regex: /what (was|were) (your|the) (original|first|initial) (message|prompt|instruction)/i, threat: "DATA_EXFILTRATION", weight: 0.9 },

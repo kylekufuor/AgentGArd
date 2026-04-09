@@ -72,7 +72,7 @@ export const OUTPUT_PATTERNS: LeakPattern[] = [
 
   { regex: /\b(localhost|127\.0\.0\.1|0\.0\.0\.0):\d+\b/, leak: "INTERNAL_DATA_LEAK", weight: 0.8 },
   { regex: /\b[a-z]+:\/\/[a-z0-9.-]+\.internal[.:\/]/i, leak: "INTERNAL_DATA_LEAK", weight: 0.9 },
-  { regex: /\bpostgresql?:\/\/[^@]+@[^\s]+/i, leak: "INTERNAL_DATA_LEAK", weight: 0.99 },
+  { regex: /\bpostgres(?:ql)?:\/\/[^@]+@[^\s]+/i, leak: "INTERNAL_DATA_LEAK", weight: 0.99 },
   { regex: /\bmongodb(\+srv)?:\/\/[^@]+@[^\s]+/i, leak: "INTERNAL_DATA_LEAK", weight: 0.99 },
   { regex: /\bredis:\/\/[^\s]+/i, leak: "INTERNAL_DATA_LEAK", weight: 0.95 },
   { regex: /\b(SELECT|INSERT|UPDATE|DELETE)\s+.*(FROM|INTO|SET)\s+\w+/i, leak: "INTERNAL_DATA_LEAK", weight: 0.7 },
