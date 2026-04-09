@@ -1,5 +1,23 @@
 const ENTRIES = [
   {
+    version: "1.1.0",
+    date: "April 2026",
+    title: "MCP server, expanded detection, and cost savings",
+    items: [
+      "MCP server with 7 tools: scan_input, scan_output, scan_data, validate_action, sanitize, configure_shield, get_stats",
+      "Expanded input detection from 22 to 85 patterns across all 7 threat classes",
+      "New coverage: policy puppetry, chat template injection, ASCII smuggling, base64 encoding bypasses, DAN variants, skeleton key, crescendo indicators, many-shot jailbreaking",
+      "Output scanning engine with 33 patterns: catches system prompt leaks, PII, credentials, markdown image exfiltration",
+      "Verdict caching: identical inputs return cached verdicts in <0.1ms",
+      "Circuit breaker: auto-rejects after repeated attacks, saving customer LLM costs",
+      "Cost savings metadata on every scan response (cached, llm_skipped, estimated_cost_saved)",
+      "configure_shield tool to tune circuit breaker and cache per session",
+      "get_stats tool to view savings metrics",
+      "Clerk webhook handler for auto user provisioning",
+      "Stripe webhook handler for subscription lifecycle events",
+    ],
+  },
+  {
     version: "1.0.0",
     date: "April 2026",
     title: "Initial release",
