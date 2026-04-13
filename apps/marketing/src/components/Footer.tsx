@@ -3,7 +3,7 @@ import Link from "next/link";
 const COLS = [
   { title: "Product", links: [
     { href: "/pricing", label: "Pricing" },
-    { href: "/cli", label: "CLI" },
+    { href: "/mcp", label: "MCP" },
   ]},
   { title: "Resources", links: [
     { href: "/docs", label: "Docs" },
