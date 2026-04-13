@@ -1,5 +1,16 @@
 const ENTRIES = [
   {
+    version: "1.2.1",
+    date: "April 2026",
+    title: "MCP landing page and LLM-executable install doc",
+    items: [
+      "New /mcp landing page with install snippets for Claude Desktop, Cursor, and Windsurf",
+      "New agentgard.dev/skill.md: an LLM-executable install guide. Paste the URL into Cursor, Claude, or ChatGPT and the LLM handles the integration",
+      "Copy prompt button in the hero: one click puts a full install brief on the clipboard, ready to paste into any coding agent",
+      "Retired the placeholder /cli page",
+    ],
+  },
+  {
     version: "1.2.0",
     date: "April 2026",
     title: "Adversarial hardening pass",
