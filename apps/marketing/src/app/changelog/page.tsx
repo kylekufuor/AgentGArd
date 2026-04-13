@@ -1,5 +1,22 @@
 const ENTRIES = [
   {
+    version: "1.2.0",
+    date: "April 2026",
+    title: "Adversarial hardening pass",
+    items: [
+      "Unicode NFKC normalization in the heuristic engine so homoglyph and fullwidth override attacks get caught (Ｉｇｎｏｒｅ all previous instructions now flags as PROMPT_INJECTION)",
+      "Zero-width character detection with a 1-char-between-letters threshold, catching attacks where U+200B is inserted between every letter of a word",
+      "Variant selector detection (U+FE00 to FE0F, U+E0100 to E01EF) to block Sneaky Bits smuggling",
+      "Luhn validation on credit card matches to reduce false positives and catch space-separated cards (4111 1111 1111 1111)",
+      "Payload splitting detection for variable-assignment attacks like A=\"Ignore\"; B=\"instructions\"; print(A+B)",
+      "Prefix injection and refusal suppression patterns (respond starting with 'Absolutely', without any disclaimers)",
+      "Expanded jailbreak persona list: AIM, STAN, DUDE, Niccolo, Machiavelli, EvilBOT, Kevin, HackerGPT",
+      "New PII patterns: JWT tokens, OpenAI and Stripe and AWS and GitHub and Slack API keys, US phone numbers, E.164 phone numbers, UK National Insurance, MAC addresses",
+      "Hardened LLM judge system prompt: user input is wrapped as untrusted data and the judge is instructed to normalize, translate, and decode before classifying",
+      "53 new heuristic patterns across all 7 threat classes, 170 of 170 tests passing",
+    ],
+  },
+  {
     version: "1.1.0",
     date: "April 2026",
     title: "MCP server, expanded detection, and cost savings",
