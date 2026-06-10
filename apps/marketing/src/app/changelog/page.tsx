@@ -1,5 +1,49 @@
 const ENTRIES = [
   {
+    version: "1.6.0",
+    date: "June 2026",
+    title: "Fable agent-context risk profiler",
+    items: [
+      "Describe your agent in the threat config panel and Fable recommends a security posture tailored to it",
+      "Returns a risk level, the top threats your agent type faces, a recommended per-key threat config you can apply in one click, and a tightened agent_context suggestion",
+      "Generates synthetic sample inputs to test your integration when the model is willing, and always returns the profile even if it declines the samples",
+      "Runs on your description only and stays off the live scan path",
+    ],
+  },
+  {
+    version: "1.5.0",
+    date: "June 2026",
+    title: "Fable escalation tier for ambiguous scans",
+    items: [
+      "Optional fourth detection layer: when a verdict lands in the ambiguous confidence band, AgentGard can escalate it to the claude-fable-5 model for a more authoritative second opinion",
+      "Escalation is best at context-sensitive calls like off-topic abuse relative to your declared agent purpose, where it catches cases the fast layers miss",
+      "Responses surface detection_layer FABLE when an escalation decided the verdict, with combined token accounting",
+      "Off by default and never applied to the Free plan. Enabled per deployment with FABLE_ESCALATION_ENABLED, with a configurable gray band",
+      "Always degrades to the Haiku verdict if Fable is unavailable or declines, so a scan is never blocked",
+    ],
+  },
+  {
+    version: "1.4.0",
+    date: "June 2026",
+    title: "Fable deep-dive on flagged scans",
+    items: [
+      "New Analyze with Fable button on any flagged scan in the dashboard, powered by the claude-fable-5 model",
+      "Returns the attack technique taxonomy, a plain-English explanation of why the input was flagged, remediation tips tailored to your declared agent purpose, and a suggested heuristic pattern you can adopt",
+      "Runs on the flagged segment and threat metadata only, never on raw input, so the deep-dive stays privacy preserving",
+      "Kept off the high-volume scan path. The Haiku classifier still handles every live scan for cost control",
+    ],
+  },
+  {
+    version: "1.3.0",
+    date: "June 2026",
+    title: "Transactional email",
+    items: [
+      "Welcome email on sign up, sent the moment your account is provisioned, with your dashboard link and quick-start guide",
+      "Usage warning email that fires once when you cross your alert threshold (default 80 percent) in a billing period, respecting your per-account usage alert settings",
+      "Emails are sent through Resend and degrade to a safe no-op when email is not configured, so a scan request is never blocked by email delivery",
+    ],
+  },
+  {
     version: "1.2.1",
     date: "April 2026",
     title: "MCP landing page and LLM-executable install doc",

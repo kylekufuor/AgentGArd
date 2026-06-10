@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import type { WebhookEvent } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { createApiKey } from "@/lib/keys";
+import { sendWelcomeEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET;
@@ -56,6 +57,14 @@ export async function POST(req: Request) {
       name: "Default",
       environment: "LIVE",
     });
+
+    // Send welcome email (fire-and-forget — must never fail the webhook,
+    // or Clerk will retry and we'd double-provision the user).
+    void sendWelcomeEmail({
+      to: email,
+      name:
+        ("first_name" in evt.data && evt.data.first_name) || null,
+    }).catch(() => {});
   }
 
   if (evt.type === "user.deleted") {

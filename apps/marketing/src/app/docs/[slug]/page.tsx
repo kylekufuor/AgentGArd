@@ -236,6 +236,14 @@ Content-Type: application/json`}</Code>
     "block_badge_url": "https://agentgard.dev/brand/badge-shield.svg"
   }
 }`}</Code>
+    <H2>Detection layer</H2>
+    <P>The <code className="bg-[#1a1a1a] px-1.5 py-0.5 rounded text-[12px] text-[#F6821F]">detection_layer</code> field reports which layer produced the verdict:</P>
+    <Ul items={[
+      "HEURISTIC — the sub-5ms pattern engine caught it (confidence above 0.90, no LLM call)",
+      "ML_CLASSIFIER — the ML prompt-injection classifier returned a high-confidence verdict",
+      "LLM — the Claude Haiku classifier ruled on an ambiguous case",
+      "FABLE — an ambiguous verdict was escalated to the Claude Fable model for a second opinion. Only appears when the escalation tier is enabled for your plan",
+    ]} />
     <H2>Block response modes</H2>
     <P>When a scan is flagged, AgentGard can return a ready-to-use block message. Set <code className="bg-[#1a1a1a] px-1.5 py-0.5 rounded text-[12px] text-[#F6821F]">block_mode</code> in options:</P>
     <Ul items={[

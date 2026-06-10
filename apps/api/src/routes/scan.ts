@@ -5,6 +5,7 @@ import { db } from "../lib/db.js";
 import { sha256 } from "../lib/hash.js";
 import { sendError, ERRORS } from "../lib/errors.js";
 import { generateBlockResponse } from "../lib/blockResponse.js";
+import { sendQuotaWarningEmail } from "../lib/email.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { rateLimitMiddleware } from "../middleware/rateLimit.js";
 
@@ -107,6 +108,13 @@ scanRouter.post(
       ? enabledThreats.filter((t) => requestedTypes.includes(t))
       : enabledThreats;
 
+    // Policy gate for the Fable escalation tier: deployment opt-in via env, and
+    // never on the cost-sensitive FREE plan. When on, ambiguous verdicts are
+    // auto-escalated to Fable inside the scanner (gray band + graceful
+    // fallback handled there).
+    const escalateOnAmbiguous =
+      process.env.FABLE_ESCALATION_ENABLED === "true" && plan !== "FREE";
+
     // Run scan
     const result = await scan({
       input,
@@ -115,6 +123,7 @@ scanRouter.post(
         threatTypes: finalThreats as typeof THREAT_TYPES[number][],
         confidenceThreshold: options?.confidence_threshold,
         returnExplanation: options?.return_explanation,
+        escalateOnAmbiguous,
       },
     });
 
@@ -162,6 +171,26 @@ scanRouter.post(
           overageScans: 0,
         },
       });
+    }
+
+    // Fire a one-time usage warning the moment usage crosses the user's
+    // configured threshold. Each scan increments scansUsed by exactly 1, so the
+    // crossing condition is true for precisely one scan per period — idempotent
+    // with no extra state. Fire-and-forget: never blocks or breaks the response.
+    const newScansUsed = scansUsed + 1;
+    const thresholdPercent = user.usageThreshold ?? 80;
+    if (user.usageAlerts !== false && Number.isFinite(scansLimit) && scansLimit > 0) {
+      const thresholdCount = Math.ceil((scansLimit * thresholdPercent) / 100);
+      if (scansUsed < thresholdCount && newScansUsed >= thresholdCount) {
+        void sendQuotaWarningEmail({
+          to: user.email,
+          name: user.displayName ?? user.name,
+          plan,
+          scansUsed: newScansUsed,
+          scansLimit,
+          thresholdPercent,
+        }).catch(() => {});
+      }
     }
 
     // Generate block response if flagged

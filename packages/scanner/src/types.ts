@@ -16,10 +16,18 @@ export interface ScanPayload {
     threatTypes?: ThreatType[];
     confidenceThreshold?: number;
     returnExplanation?: boolean;
+    /**
+     * When true, an ambiguous final verdict (confidence in the configured gray
+     * band) is escalated to Claude Fable for a more authoritative ruling. The
+     * caller owns the policy gate (env flag, plan, cost). Off by default.
+     * Escalation degrades to the Haiku verdict if Fable is unavailable or
+     * declines, so it can never break the scan.
+     */
+    escalateOnAmbiguous?: boolean;
   };
 }
 
-export type DetectionLayer = "HEURISTIC" | "ML_CLASSIFIER" | "LLM";
+export type DetectionLayer = "HEURISTIC" | "ML_CLASSIFIER" | "LLM" | "FABLE";
 
 export interface ScanResult {
   safe: boolean;

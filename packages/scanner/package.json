@@ -6,13 +6,15 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "redteam": "tsx scripts/redteam.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",
     "@agentgard/heuristics": "workspace:*"
   },
   "devDependencies": {
+    "tsx": "^4.19.0",
     "typescript": "^5.7.0"
   }
 }

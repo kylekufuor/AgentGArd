@@ -7,3 +7,6 @@ dist/
 .DS_Store
 .turbo/
 coverage/
+
+# Red-team dev tool generated output
+redteam-out/
