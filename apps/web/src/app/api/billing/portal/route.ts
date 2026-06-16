@@ -13,10 +13,22 @@ export async function POST(req: Request) {
     return Response.json({ error: "No billing account. Upgrade to a paid plan first." }, { status: 400 });
   }
 
-  const session = await stripe.billingPortal.sessions.create({
-    customer: user.stripeCustomerId,
-    return_url: `${req.headers.get("origin")}/dashboard/billing`,
-  });
-
-  return Response.json({ url: session.url });
+  try {
+    const session = await stripe.billingPortal.sessions.create({
+      customer: user.stripeCustomerId,
+      return_url: `${req.headers.get("origin")}/dashboard/billing`,
+    });
+    return Response.json({ url: session.url });
+  } catch (err) {
+    // Most commonly: the Stripe Customer Portal has not been activated in the
+    // Stripe Dashboard (Settings > Billing > Customer portal), which throws here.
+    console.error("[billing/portal] Stripe error:", err);
+    return Response.json(
+      {
+        error:
+          "Billing portal is unavailable. The Stripe customer portal may need to be enabled in the Stripe Dashboard.",
+      },
+      { status: 502 },
+    );
+  }
 }

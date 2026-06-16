@@ -1,5 +1,23 @@
 const ENTRIES = [
   {
+    version: "1.7.0",
+    date: "June 2026",
+    title: "Help and support center",
+    items: [
+      "New Help page in the dashboard with email and phone support, common questions, and a link to system status",
+      "Reach a human by email or phone directly from your dashboard when you run into an issue",
+    ],
+  },
+  {
+    version: "1.6.1",
+    date: "June 2026",
+    title: "Billing fixes",
+    items: [
+      "The current plan card now shows just the plan name, not the price",
+      "Manage Plan now opens the Stripe billing portal reliably and shows a clear message when billing is unavailable, instead of silently doing nothing",
+    ],
+  },
+  {
     version: "1.6.0",
     date: "June 2026",
     title: "Fable agent-context risk profiler",

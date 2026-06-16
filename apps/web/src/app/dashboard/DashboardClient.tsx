@@ -158,12 +158,19 @@ export function DashboardClient({
 
   async function handlePortal() {
     setPortalLoading(true);
-    const res = await fetch("/api/billing/portal", { method: "POST" });
-    if (res.ok) {
-      const { url } = await res.json();
-      window.location.href = url;
+    try {
+      const res = await fetch("/api/billing/portal", { method: "POST" });
+      const body = await res.json();
+      if (res.ok && body.url) {
+        window.location.href = body.url;
+        return;
+      }
+      alert(body?.error ?? "Could not open the billing portal. Please try again.");
+    } catch {
+      alert("Could not open the billing portal. Please try again.");
+    } finally {
+      setPortalLoading(false);
     }
-    setPortalLoading(false);
   }
 
   return (
@@ -470,7 +477,7 @@ export function DashboardClient({
               </a>
             )}
             <button
-              onClick={hasStripeCustomer ? handlePortal : undefined}
+              onClick={handlePortal}
               style={{
                 fontSize: "var(--text-body-sm)",
                 color: "var(--text-secondary)",

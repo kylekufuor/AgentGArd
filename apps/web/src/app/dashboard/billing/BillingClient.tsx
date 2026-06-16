@@ -101,9 +101,19 @@ export function BillingClient({
 
   async function handlePortal() {
     setPortalLoading(true);
-    const res = await fetch("/api/billing/portal", { method: "POST" });
-    if (res.ok) { const { url } = await res.json(); window.location.href = url; }
-    setPortalLoading(false);
+    try {
+      const res = await fetch("/api/billing/portal", { method: "POST" });
+      const body = await res.json();
+      if (res.ok && body.url) {
+        window.location.href = body.url;
+        return;
+      }
+      alert(body?.error ?? "Could not open the billing portal. Please try again.");
+    } catch {
+      alert("Could not open the billing portal. Please try again.");
+    } finally {
+      setPortalLoading(false);
+    }
   }
 
   async function togglePayg() {
@@ -182,9 +192,6 @@ export function BillingClient({
               <div>
                 <div style={{ fontSize: "var(--text-label)", color: "var(--text-label-dim)", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>Current Plan</div>
                 <div style={{ fontSize: "var(--text-hero)", fontWeight: 600, color: plan === "FREE" ? "var(--text-heading)" : "#F6821F", lineHeight: 1, fontFamily: "var(--font-display)" }}>{planDisplayName}</div>
-                {plan !== "FREE" && (
-                  <div style={{ fontSize: "var(--text-body-sm)", color: "var(--text-label-dim)", marginTop: 4 }}>${PLAN_PRICES[plan]}/mo &middot; ${OVERAGE_RATES[plan]} per scan over {scansLimit.toLocaleString()}</div>
-                )}
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
                 {inOverage && NEXT_PLAN[plan] && (
@@ -201,7 +208,7 @@ export function BillingClient({
                     borderRadius: 8, background: "rgba(246,130,31,0.08)", cursor: "pointer",
                   }}>Upgrade &rarr;</button>
                 )}
-                <button onClick={hasStripeCustomer ? handlePortal : undefined} style={{
+                <button onClick={handlePortal} style={{
                   fontSize: "var(--text-body-sm)", color: "var(--text-secondary)", background: "var(--bg-hover-glass)",
                   border: "1px solid var(--border-strong-glass)", padding: "8px 18px",
                   borderRadius: 8, cursor: "pointer",
