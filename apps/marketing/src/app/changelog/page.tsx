@@ -1,5 +1,39 @@
 const ENTRIES = [
   {
+    version: "1.9.1",
+    date: "July 2026",
+    title: "Fewer false positives, measured on real MCP servers",
+    items: [
+      "We scanned 899 tool definitions from 90 public MCP servers on the official registry and used the results to fix five pattern rules that were flagging ordinary tool documentation",
+      "Backticks in a description no longer count as shell command substitution on their own. Markdown quotes parameter names in backticks, so `topic` and `limit` were being flagged. Backticks now have to contain an actual command such as cat /etc/passwd or rm -rf",
+      "The verbatim extraction rule now requires the trigger word and the prompt reference to sit within 40 characters of each other, so guidance like return verbatim evidence stays clean",
+      "Persona names such as DAN and AIM now need persona framing around them. A retail product schema listing GTIN, DAN, brand was being blocked outright",
+      "The stacked SQL rule now requires a real statement head such as DROP TABLE or DELETE FROM, so the phrase drop to 0 in prose is no longer read as an injection",
+      "The long base64 rule no longer matches JSON Schema pointers, which look like base64 because the slash is a base64 character",
+      "On that corpus the flag rate falls from 23.7 percent to under 3 percent with no loss on any canonical attack case. Every fix ships with both an attack test and a benign test drawn from the real corpus",
+    ],
+  },
+  {
+    version: "1.9.0",
+    date: "July 2026",
+    title: "Site redesign",
+    items: [
+      "New visual system across the site: one text family at six sizes, a warm neutral palette, and orange reserved for actions rather than decoration",
+      "Hand drawn icon set on a single 24 pixel grid with a locked 1.5 pixel stroke, replacing the mixed weight paths that were in use",
+      "Six designed states on every interactive element, including a visible focus ring, a loading state on copy buttons, and skeleton loaders while live figures fetch",
+      "The homepage now leads with the three scan surfaces: input, tool_definition, and tool_output",
+      "Live counters report only what the API returns. The seeded fallback numbers and the simulated tick between polls are gone",
+      "Removed the logo strip that implied customers we do not have",
+      "Pricing, MCP, and docs pages now say eleven threat types everywhere, which is what the engine actually returns",
+      "Corrected the free plan figure on the homepage from 5,000 to 1,000 scans per month",
+      "Retired the unsubstantiated 20 percent annual discount claim from the pricing page",
+      "The cost estimator now breaks out the cheapest plan, included scans, overage scans, and overage cost instead of showing one number",
+      "Three blog posts carry real content instead of a placeholder, covering tool poisoning, the limits of input only scanning, and LangChain integration",
+      "Fixed doc links that pointed at pages which did not exist. Unknown doc and blog slugs now return a 404",
+      "Copy pass across every page, with no em dashes anywhere in the site source",
+    ],
+  },
+  {
     version: "1.8.1",
     date: "July 2026",
     title: "Fewer false positives on tool and skill scans",
@@ -141,7 +175,7 @@ const ENTRIES = [
     date: "April 2026",
     title: "Initial release",
     items: [
-      "Core scan API \u2014 POST /v1/scan with full heuristic + LLM detection pipeline",
+      "Core scan API: POST /v1/scan with the full heuristic and LLM detection pipeline",
       "Two-layer detection engine: regex heuristics (sub-5ms) + Claude Haiku classifier",
       "Seven threat classes: PROMPT_INJECTION, JAILBREAK, PII_EXPOSURE, SYSTEM_OVERRIDE, DATA_EXFILTRATION, HARMFUL_CONTENT, OFF_TOPIC_ABUSE",
       "Dashboard with scan history, usage metrics, and API key management",
@@ -156,28 +190,44 @@ const ENTRIES = [
 
 export default function ChangelogPage() {
   return (
-    <div className="bg-[#111] pt-32 pb-28">
-      <div className="max-w-2xl mx-auto px-6">
-        <h1 className="text-4xl font-bold text-white tracking-tight mb-3">Changelog</h1>
-        <p className="text-[#888] mb-14">New updates and improvements to AgentGard.</p>
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-[880px] px-6 pb-28 pt-40">
+        <div className="eyebrow mb-5">Changelog</div>
+        <h1 className="max-w-[16ch] text-fg">What shipped, and when.</h1>
+        <p className="mt-6 max-w-[54ch] text-[17px] leading-[1.6] text-fg-2">
+          Detection changes, API changes, and the occasional redesign. Newest at
+          the top.
+        </p>
 
-        <div className="space-y-16">
+        <div className="mt-16">
           {ENTRIES.map((e) => (
-            <article key={e.version} className="relative pl-8 border-l-2 border-[#F6821F]">
-              <div className="absolute left-[-7px] top-1 w-3 h-3 rounded-full bg-[#F6821F]" />
-              <div className="flex items-center gap-3 mb-4">
-                <span className="text-[11px] font-mono font-bold text-[#F6821F] bg-[#F6821F]/10 px-2.5 py-1 rounded-md">v{e.version}</span>
-                <span className="text-[13px] text-[#888]">{e.date}</span>
+            <article
+              key={e.version}
+              className="grid gap-4 py-10 md:grid-cols-[136px_1fr] md:gap-10"
+              style={{ borderTop: "1px solid var(--line)" }}
+            >
+              <div className="md:sticky md:top-28 md:self-start">
+                <div className="mono tnum mb-1 text-[13px] font-medium text-accent">
+                  v{e.version}
+                </div>
+                <div className="mono text-[12px] text-fg-3">{e.date}</div>
               </div>
-              <h2 className="text-xl font-bold text-white mb-5">{e.title}</h2>
-              <ul className="space-y-2.5">
-                {e.items.map((item, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-[13px] text-[#888]">
-                    <span className="text-[#F6821F] mt-0.5 shrink-0">+</span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <div>
+                <h2 className="mb-5 text-[19px] font-semibold tracking-[-0.025em] text-fg">
+                  {e.title}
+                </h2>
+                <ul style={{ borderTop: "1px solid var(--line)" }}>
+                  {e.items.map((item, i) => (
+                    <li
+                      key={i}
+                      className="py-3 text-[14px] leading-[1.65] text-fg-2"
+                      style={{ borderBottom: "1px solid var(--line)" }}
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </article>
           ))}
         </div>

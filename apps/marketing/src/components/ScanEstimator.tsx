@@ -1,41 +1,118 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-const TIERS = [
-  { max: 1000, plan: "Free", price: 0 },
-  { max: 10000, plan: "Starter", price: 10 },
-  { max: 50000, plan: "Pro", price: 29 },
-  { max: 200000, plan: "Scale", price: 89 },
-];
+/** Mirrors the published plan table exactly. Free is a hard cutoff. */
+const PLANS = [
+  { name: "Free", base: 0, included: 1_000, overage: null },
+  { name: "Starter", base: 10, included: 10_000, overage: 0.002 },
+  { name: "Pro", base: 29, included: 50_000, overage: 0.001 },
+  { name: "Scale", base: 89, included: 200_000, overage: 0.0005 },
+] as const;
+
+const MAX = 400_000;
+
+function cheapest(scans: number) {
+  const priced = PLANS.flatMap((p) => {
+    const over = Math.max(0, scans - p.included);
+    if (over > 0 && p.overage === null) return [];
+    const overageCost = over * (p.overage ?? 0);
+    return [{ ...p, over, overageCost, total: p.base + overageCost }];
+  });
+  return priced.sort((a, b) => a.total - b.total)[0];
+}
+
+function money(n: number) {
+  return n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: n % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function Row({
+  label,
+  value,
+  strong,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div
+      className="flex items-baseline justify-between py-3"
+      style={{ borderTop: "1px solid var(--line)" }}
+    >
+      <span className={`text-[14px] ${strong ? "text-fg" : "text-fg-3"}`}>{label}</span>
+      <span
+        className={`mono tnum text-[14px] ${strong ? "font-medium text-fg" : "text-fg-2"}`}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
 
 export function ScanEstimator() {
-  const [scans, setScans] = useState(1000);
-
-  const tier = TIERS.find((t) => scans <= t.max) ?? { plan: "Enterprise", price: -1, max: Infinity };
+  const [scans, setScans] = useState(25_000);
+  const pick = useMemo(() => cheapest(scans), [scans]);
+  const beyond = scans >= MAX;
 
   return (
-    <div className="bg-[#1a1a1a] rounded-2xl border border-white/[0.06] p-8 max-w-md mx-auto">
-      <h3 className="text-[16px] font-bold text-white mb-6">AgentGard scan estimator</h3>
-
-      <label className="block text-[13px] text-white/50 mb-2">
-        Scans per month ({scans.toLocaleString()})
+    <div
+      className="rounded-[var(--r-md)] p-7"
+      style={{ background: "var(--ink-800)", border: "1px solid var(--line)" }}
+    >
+      <label htmlFor="scan-volume" className="eyebrow mb-3 block">
+        Scans per month
       </label>
+      <div className="mono tnum mb-5 block text-[32px] font-medium leading-none tracking-[-0.03em] text-fg">
+        {scans.toLocaleString("en-US")}
+      </div>
       <input
+        id="scan-volume"
         type="range"
-        min={0}
-        max={300000}
-        step={1000}
+        className="track"
+        min={1_000}
+        max={MAX}
+        step={1_000}
         value={scans}
         onChange={(e) => setScans(Number(e.target.value))}
-        className="w-full accent-[#F6821F] mb-8"
+        aria-valuetext={`${scans.toLocaleString("en-US")} scans per month`}
       />
 
-      <div className="bg-[#111] rounded-xl border border-white/[0.06] p-6 text-center">
-        <div className="text-[2rem] font-bold text-[#F6821F]">
-          {tier.price >= 0 ? `$${tier.price}` : "Custom"}
-        </div>
-        <div className="text-[13px] text-white/40 mt-1">Total cost per month</div>
+      <div className="mt-6">
+        {beyond ? (
+          <>
+            <Row label="Recommended" value="Enterprise" strong />
+            <Row label="Monthly cost" value="Quoted" />
+            <p className="pt-4 text-[13px] leading-[1.6] text-fg-3">
+              Past 400,000 scans we price against your traffic shape rather than
+              a table. Write to hello@agentgard.dev.
+            </p>
+          </>
+        ) : (
+          <>
+            <Row label="Cheapest plan" value={pick.name} strong />
+            <Row label="Included scans" value={pick.included.toLocaleString("en-US")} />
+            <Row
+              label="Overage scans"
+              value={pick.over > 0 ? pick.over.toLocaleString("en-US") : "None"}
+            />
+            <Row label="Overage cost" value={money(pick.overageCost)} />
+            <div
+              className="mt-1 flex items-baseline justify-between pt-4"
+              style={{ borderTop: "1px solid var(--line-2)" }}
+            >
+              <span className="text-[15px] font-medium text-fg">Monthly total</span>
+              <span className="mono tnum text-[24px] font-medium tracking-[-0.02em] text-accent">
+                {money(pick.total)}
+              </span>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

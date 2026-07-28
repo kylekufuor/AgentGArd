@@ -4,200 +4,330 @@ import { useState } from "react";
 import Link from "next/link";
 import { ScanEstimator } from "@/components/ScanEstimator";
 import { AnimatedGrid } from "@/components/AnimatedGrid";
-
+import { Icon } from "@/components/Icon";
 
 const PLANS = [
   {
     name: "Free",
-    desc: "Generous enough to actually test in production.",
+    desc: "Enough headroom to finish a real integration before you decide anything.",
     price: "$0",
     unit: "per month",
-    features: ["1,000 scans per month", "1 API key", "All 7 threat types", "Test environment", "Community support"],
-    cta: "Get started",
+    features: [
+      "1,000 scans per month",
+      "1 API key",
+      "All 11 threat types",
+      "Test environment",
+      "Community support",
+    ],
+    cta: "Start free",
     ctaHref: "/sign-up",
-    highlighted: true,
+    marked: true,
   },
   {
     name: "Starter",
-    desc: "Less than a Cursor subscription. For any dev with a live agent.",
+    desc: "One agent in production. Costs less than a single seat of most editors.",
     price: "$10",
     unit: "per month",
-    features: ["10,000 scans per month", "3 API keys", "All 7 threat types", "$0.002 per scan over limit", "Email support"],
-    cta: "Get started",
+    features: [
+      "10,000 scans per month",
+      "3 API keys",
+      "All 11 threat types",
+      "$0.002 per scan over limit",
+      "Email support",
+    ],
+    cta: "Choose Starter",
     ctaHref: "/sign-up?plan=starter",
-    highlighted: false,
+    marked: false,
   },
   {
     name: "Pro",
-    desc: "For teams running agents in production.",
+    desc: "Several agents, webhook alerts, and batch scanning for queue workloads.",
     price: "$29",
     unit: "per month",
-    features: ["50,000 scans per month", "10 API keys", "Batch scanning", "Webhook alerts", "$0.001 per scan over limit", "Priority support"],
-    cta: "Get started",
+    features: [
+      "50,000 scans per month",
+      "10 API keys",
+      "Batch scanning",
+      "Webhook alerts",
+      "$0.001 per scan over limit",
+      "Priority support",
+    ],
+    cta: "Choose Pro",
     ctaHref: "/sign-up?plan=pro",
-    highlighted: false,
+    marked: false,
   },
   {
     name: "Scale",
-    desc: "For high-volume pipelines that can't slow down.",
+    desc: "High volume pipelines that cannot afford to sit in a queue.",
     price: "$89",
     unit: "per month",
-    features: ["200,000 scans per month", "Unlimited API keys", "Custom threat patterns", "$0.0005 per scan over limit", "99.9% SLA", "Dedicated support"],
-    cta: "Get started",
+    features: [
+      "200,000 scans per month",
+      "Unlimited API keys",
+      "Custom threat patterns",
+      "$0.0005 per scan over limit",
+      "99.9% uptime commitment",
+      "Dedicated support",
+    ],
+    cta: "Choose Scale",
     ctaHref: "/sign-up?plan=scale",
-    highlighted: false,
+    marked: false,
+  },
+];
+
+const INCLUDED = [
+  {
+    icon: "surfaceTool" as const,
+    t: "All three scan surfaces",
+    d: "input, tool_definition, and tool_output on every plan, including Free.",
   },
   {
-    name: "Enterprise",
-    desc: "For teams with compliance requirements, custom volumes, or on-prem needs.",
-    price: "Custom",
-    unit: "",
-    features: ["Everything in Scale", "Custom scan volume", "SOC 2 compliance docs", "On-premise deployment", "Dedicated account manager"],
-    cta: "Contact sales",
-    ctaHref: "mailto:hello@agentgard.dev",
-    highlighted: false,
+    icon: "shield" as const,
+    t: "All eleven threat types",
+    d: "Nothing is held back for a higher tier. The detection engine is the same engine.",
+  },
+  {
+    icon: "gauge" as const,
+    t: "The sub-5ms pattern layer",
+    d: "The fast path is not a paid feature. It is how the product works.",
+  },
+  {
+    icon: "feed" as const,
+    t: "Scan history and CSV export",
+    d: "Ninety days on Free, twelve months on paid plans.",
   },
 ];
 
 const FAQS = [
-  { q: "Do you offer custom pricing for high-volume usage?", a: "Yes. If you need more than 200,000 scans per month, email us at hello@agentgard.dev and we'll build a custom plan with volume discounts." },
-  { q: "Can I upgrade or downgrade at any time?", a: "Yes. Changes take effect at the start of your next billing cycle. You're never locked in." },
-  { q: "Are there any hidden fees?", a: "No. Your base plan price covers your included scans. Overage is billed at a flat per-scan rate, visible on your dashboard in real time." },
-  { q: "How does overage billing work?", a: "If you exceed your included scans, each additional scan is billed at your plan's overage rate. You're charged at the end of each billing period." },
-  { q: "Do I need a credit card to start?", a: "No. The Free plan requires no payment info at all. You only need a credit card when upgrading to a paid plan." },
-  { q: "What happens if I hit my scan limit on the free plan?", a: "Scans will return a 402 QUOTA_EXCEEDED error until the next billing period. Upgrade to a paid plan for overage billing instead of a hard cutoff." },
+  {
+    q: "What counts as a scan?",
+    a: "One POST to /v1/scan is one scan, whatever surface it targets. A batch call counts each input in the batch separately.",
+  },
+  {
+    q: "What happens when I hit the limit on Free?",
+    a: "Scans return 402 QUOTA_EXCEEDED until the period rolls over. Free is a hard stop on purpose, so nobody wakes up to a bill they did not agree to. Paid plans bill overage instead.",
+  },
+  {
+    q: "How does overage billing work?",
+    a: "Each scan past your included volume is billed at your plan rate and charged at the end of the period. The running total is on your dashboard the whole time.",
+  },
+  {
+    q: "Can I change plans mid month?",
+    a: "Yes. The change applies at the start of your next billing cycle, and there is no contract to get out of.",
+  },
+  {
+    q: "Do you need a card for the free plan?",
+    a: "No. Free asks for an email address and nothing else. A card is only required when you move to a paid plan.",
+  },
+  {
+    q: "What if I need more than 200,000 scans?",
+    a: "Write to hello@agentgard.dev with your monthly volume and we will price it. Above Scale we do volume discounts, on-premise deployment, and SOC 2 documentation.",
+  },
 ];
 
+function PlanCard({ plan }: { plan: (typeof PLANS)[number] }) {
+  return (
+    <div
+      className="flex flex-col rounded-[var(--r-md)] p-6"
+      style={{
+        background: "var(--ink-800)",
+        border: `1px solid ${plan.marked ? "var(--accent-line)" : "var(--line)"}`,
+      }}
+    >
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-fg">{plan.name}</h2>
+        {plan.marked && <span className="eyebrow eyebrow--accent">Start here</span>}
+      </div>
+      <p className="mb-6 min-h-[3.4em] text-[13px] leading-[1.6] text-fg-3">{plan.desc}</p>
+      <div className="mb-6 flex items-baseline gap-1.5">
+        <span className="mono tnum text-[28px] font-medium tracking-[-0.03em] text-fg">
+          {plan.price}
+        </span>
+        <span className="text-[13px] text-fg-3">{plan.unit}</span>
+      </div>
+      <ul className="mb-8 flex-1 space-y-2.5">
+        {plan.features.map((f) => (
+          <li key={f} className="flex items-start gap-2.5 text-[14px] leading-[1.5] text-fg-2">
+            <span className="mt-[3px] shrink-0 text-fg-3">
+              <Icon name="check" size={13} />
+            </span>
+            {f}
+          </li>
+        ))}
+      </ul>
+      <Link
+        href={plan.ctaHref}
+        className={`btn w-full ${plan.marked ? "btn--primary" : "btn--ghost"}`}
+      >
+        {plan.cta}
+      </Link>
+    </div>
+  );
+}
+
 export default function PricingPage() {
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
     <>
-      {/* ─── HEADER ─── */}
-      <section className="bg-[#111] relative overflow-hidden pt-36 pb-20">
+      {/* ── Header ───────────────────────────────────────────── */}
+      <section className="relative overflow-hidden pb-16 pt-40">
         <AnimatedGrid />
-        <div className="max-w-[1100px] mx-auto px-8 text-center relative z-10">
-          <h1 className="text-[2.5rem] md:text-[3rem] font-bold text-white tracking-tight">Pricing that scales with you.</h1>
-          <p className="mt-4 text-[15px] text-white/45 max-w-md mx-auto leading-relaxed">
-            Simple, transparent pricing. Start free. No credit card required.
+        <div className="relative z-10 mx-auto max-w-[1180px] px-6 lg:px-10">
+          <h1 className="max-w-[16ch] text-fg">Priced per scan, not per seat.</h1>
+          <p className="mt-6 max-w-[56ch] text-[17px] leading-[1.6] text-fg-2">
+            Every plan scans all three surfaces and all eleven threat types. What
+            changes as you move up is volume, keys, and how quickly we pick up
+            the phone.
           </p>
         </div>
       </section>
 
-      {/* ─── PLAN CARDS ─── */}
-      <section className="bg-[#111] pb-24">
-        <div className="max-w-[900px] mx-auto px-8">
-          <div className="grid md:grid-cols-2 gap-5 mb-5">
-            {PLANS.slice(0, 2).map((plan) => (
-              <div key={plan.name} className={`rounded-2xl p-8 ${plan.highlighted ? "bg-[#1a1a1a] border-2 border-[#F6821F]/60" : "bg-[#1a1a1a] border border-white/[0.06]"}`}>
-                <h3 className="text-[20px] font-bold text-white mb-1">{plan.name}</h3>
-                <p className="text-[13px] text-white/35 mb-6 leading-relaxed">{plan.desc}</p>
-                <div className="flex items-baseline gap-1.5 mb-6">
-                  <span className="text-[28px] font-bold text-white">{plan.price}</span>
-                  {plan.unit && <span className="text-[13px] text-white/35">{plan.unit}</span>}
+      {/* ── Plans ────────────────────────────────────────────── */}
+      <section>
+        <div className="mx-auto max-w-[1180px] px-6 pb-6 lg:px-10">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {PLANS.map((plan) => (
+              <PlanCard key={plan.name} plan={plan} />
+            ))}
+          </div>
+
+          <div
+            className="mt-4 flex flex-col gap-6 rounded-[var(--r-md)] p-6 sm:flex-row sm:items-center"
+            style={{ background: "var(--ink-850)", border: "1px solid var(--line)" }}
+          >
+            <div className="flex-1">
+              <h2 className="mb-1.5 text-[17px] font-semibold tracking-[-0.02em] text-fg">
+                Enterprise
+              </h2>
+              <p className="max-w-[70ch] text-[14px] leading-[1.6] text-fg-2">
+                Custom scan volume, SOC 2 documentation, on-premise deployment,
+                and a named account manager. If procurement needs a questionnaire
+                filled in, we fill it in.
+              </p>
+            </div>
+            <a href="mailto:hello@agentgard.dev" className="btn btn--ghost shrink-0">
+              <Icon name="mail" size={15} />
+              Talk to us
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ── What every plan includes ─────────────────────────── */}
+      <section
+        className="mt-20 border-t"
+        style={{ background: "var(--ink-950)", borderTopColor: "var(--line)" }}
+      >
+        <div className="mx-auto max-w-[1180px] px-6 py-20 lg:px-10">
+          <h2 className="mb-10 max-w-[24ch] text-fg">
+            The detection engine does not have tiers.
+          </h2>
+          <div className="grid gap-x-16 gap-y-2 md:grid-cols-2">
+            {INCLUDED.map((row, i) => (
+              <div
+                key={row.t}
+                className="flex gap-4 py-5"
+                style={{ borderTop: i < 2 ? "none" : "1px solid var(--line)" }}
+              >
+                <span className="mt-0.5 shrink-0 text-fg-3">
+                  <Icon name={row.icon} size={18} />
+                </span>
+                <div>
+                  <h3 className="text-[15px] font-medium text-fg">{row.t}</h3>
+                  <p className="mt-1 max-w-[46ch] text-[14px] leading-[1.6] text-fg-3">
+                    {row.d}
+                  </p>
                 </div>
-                <div className="text-[13px] text-white/50 mb-4">What&apos;s included:</div>
-                <ul className="space-y-3 mb-8">
-                  {plan.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2.5 text-[14px] text-white/60">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#F6821F] mt-2 shrink-0" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <Link href={plan.ctaHref} className={`block text-center py-3 rounded-full text-[14px] font-semibold transition-colors ${plan.highlighted ? "bg-[#F6821F] text-white hover:bg-[#E07016]" : "border border-white/20 text-white hover:bg-white/5"}`}>
-                  {plan.cta}
-                </Link>
               </div>
             ))}
           </div>
-          <div className="grid md:grid-cols-3 gap-5">
-            {PLANS.slice(2).map((plan) => (
-              <div key={plan.name} className="bg-[#1a1a1a] rounded-2xl border border-white/[0.06] p-7">
-                <h3 className="text-[17px] font-bold text-white mb-1">{plan.name}</h3>
-                <p className="text-[12px] text-white/35 mb-5 leading-relaxed">{plan.desc}</p>
-                <div className="flex items-baseline gap-1.5 mb-5">
-                  <span className="text-[24px] font-bold text-white">{plan.price}</span>
-                  {plan.unit && <span className="text-[12px] text-white/35">{plan.unit}</span>}
+        </div>
+      </section>
+
+      {/* ── Estimator ────────────────────────────────────────── */}
+      <section className="border-t" style={{ borderTopColor: "var(--line)" }}>
+        <div className="mx-auto max-w-[1180px] px-6 py-24 lg:px-10">
+          <div className="grid items-center gap-14 lg:grid-cols-2">
+            <div>
+              <div className="eyebrow mb-5">Estimator</div>
+              <h2 className="max-w-[18ch] text-fg">Work out what you would pay.</h2>
+              <p className="mt-5 max-w-[46ch] text-[16px] leading-[1.7] text-fg-2">
+                Drag to your expected monthly volume. The estimator picks the
+                cheapest plan that covers it and shows the overage if you spill
+                past the included scans.
+              </p>
+            </div>
+            <ScanEstimator />
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ──────────────────────────────────────────────── */}
+      <section
+        className="border-t"
+        style={{ background: "var(--ink-950)", borderTopColor: "var(--line)" }}
+      >
+        <div className="mx-auto max-w-[1180px] px-6 py-24 lg:px-10">
+          <div className="grid gap-14 lg:grid-cols-[minmax(0,300px)_1fr] lg:gap-20">
+            <div>
+              <h2 className="text-fg">Questions we actually get.</h2>
+              <p className="mt-5 text-[15px] leading-[1.7] text-fg-3">
+                Something missing? Write to{" "}
+                <a href="mailto:hello@agentgard.dev" className="link">
+                  hello@agentgard.dev
+                </a>
+                .
+              </p>
+            </div>
+            <div style={{ borderTop: "1px solid var(--line)" }}>
+              {FAQS.map((f, i) => (
+                <div key={f.q} style={{ borderBottom: "1px solid var(--line)" }}>
+                  <button
+                    onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                    aria-expanded={openFaq === i}
+                    className="flex w-full items-start justify-between gap-8 py-5 text-left"
+                  >
+                    <span className="text-[16px] font-medium leading-[1.5] text-fg">
+                      {f.q}
+                    </span>
+                    <span
+                      className="mt-1 shrink-0 text-fg-3"
+                      style={{
+                        transition: "color var(--dur-fast) var(--ease-standard)",
+                      }}
+                    >
+                      <Icon name={openFaq === i ? "minus" : "plus"} size={16} />
+                    </span>
+                  </button>
+                  {openFaq === i && (
+                    <p className="max-w-[68ch] pb-6 text-[15px] leading-[1.7] text-fg-2">
+                      {f.a}
+                    </p>
+                  )}
                 </div>
-                <ul className="space-y-2.5 mb-6">
-                  {plan.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-[13px] text-white/50">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#F6821F] mt-1.5 shrink-0" />{f}
-                    </li>
-                  ))}
-                </ul>
-                <Link href={plan.ctaHref} className="block text-center py-2.5 rounded-full text-[13px] font-semibold border border-white/20 text-white hover:bg-white/5 transition-colors">
-                  {plan.cta}
-                </Link>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ─── FEATURE HIGHLIGHTS ─── */}
-      <section className="bg-[#111] pb-24 border-t border-white/[0.04]">
-        <div className="max-w-[900px] mx-auto px-8 pt-20">
-          <div className="grid sm:grid-cols-3 gap-12 text-center">
-            {[
-              { icon: "M12 2v20M2 12h20", title: "Free forever", desc: "1,000 scans every month at no cost. No credit card. No expiry." },
-              { icon: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5", title: "Simple overage", desc: "Exceed your limit? Pay a flat rate per additional scan. No surprises." },
-              { icon: "M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z", title: "Save 20% annually", desc: "Pay for a year upfront and get 2 months free across all paid plans." },
-            ].map((h) => (
-              <div key={h.title}>
-                <div className="flex justify-center mb-5">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="opacity-40"><path d={h.icon} /></svg>
-                </div>
-                <h3 className="text-[16px] font-bold text-white mb-2">{h.title}</h3>
-                <p className="text-[13px] text-white/40 leading-relaxed">{h.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── COST ESTIMATOR ─── */}
-      <section className="bg-[#111] py-28">
-        <div className="max-w-[600px] mx-auto px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-[2rem] md:text-[2.3rem] font-bold text-white tracking-tight">AgentGard scan estimator</h2>
-            <p className="mt-3 text-[15px] text-white/40">Start free. Scale as you grow. Estimate your monthly cost below.</p>
-          </div>
-          <ScanEstimator />
-        </div>
-      </section>
-
-      {/* ─── FAQ ─── */}
-      <section className="bg-[#111] py-28 border-t border-white/[0.04]">
-        <div className="max-w-[700px] mx-auto px-8">
-          <div className="text-center mb-16">
-            <span className="inline-block text-[13px] text-white/50 border border-white/15 rounded-full px-4 py-1.5 mb-6">FAQs</span>
-            <h2 className="text-[2.2rem] md:text-[2.5rem] font-bold text-white tracking-tight leading-tight">Questions? We got answers</h2>
-            <p className="mt-3 text-[15px] text-white/40">Everything you need to know before you integrate.</p>
-          </div>
-          <div className="border-t border-white/[0.08]">
-            {FAQS.map((f, i) => (
-              <div key={i} className="border-b border-white/[0.08]">
-                <button onClick={() => setOpenFaq(openFaq === i ? null : i)} className="w-full flex items-center justify-between py-6 text-left group">
-                  <span className="text-[15px] font-medium text-white pr-8">{f.q}</span>
-                  <span className={`text-white/40 text-xl transition-transform shrink-0 ${openFaq === i ? "rotate-45" : ""}`}>+</span>
-                </button>
-                {openFaq === i && <div className="pb-6 text-[14px] text-white/40 leading-[1.7] -mt-1">{f.a}</div>}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── ORANGE CTA — after FAQ ─── */}
-      <section className="bg-[#111] pt-4 pb-20">
-        <div className="max-w-[1100px] mx-auto px-8">
-          <div className="bg-[#F6821F] rounded-3xl py-20 px-8 text-center">
-            <h2 className="text-[2rem] md:text-[2.5rem] font-bold text-white tracking-tight leading-tight">Start protecting your agents today</h2>
-            <p className="mt-3 text-white/80 text-[15px]">Your first 1,000 scans are free. No credit card needed.</p>
-            <Link href="/sign-up" className="inline-flex items-center mt-8 px-9 py-3.5 bg-white text-[#111] text-[15px] font-semibold hover:bg-gray-100 transition-colors uppercase tracking-[0.06em]">
-              Get your API key
+      {/* ── Close ────────────────────────────────────────────── */}
+      <section className="border-t" style={{ borderTopColor: "var(--line)" }}>
+        <div className="mx-auto max-w-[1180px] px-6 py-28 lg:px-10">
+          <h2 className="max-w-[22ch] text-fg">
+            Start on the free plan and find out whether we are any good.
+          </h2>
+          <p className="mt-6 max-w-[50ch] text-[17px] leading-[1.6] text-fg-2">
+            1,000 scans a month, all eleven threat types, no card.
+          </p>
+          <div className="mt-10 flex flex-wrap gap-3">
+            <Link href="/sign-up" className="btn btn--primary">
+              Get an API key
+            </Link>
+            <Link href="/docs" className="btn btn--ghost">
+              Read the docs
+              <Icon name="arrowRight" size={15} />
             </Link>
           </div>
         </div>

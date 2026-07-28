@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface Stats {
   total_scans: number;
@@ -9,138 +9,127 @@ interface Stats {
   agents_protected: number;
 }
 
-const FALLBACK: Stats = {
-  total_scans: 48291,
-  threats_blocked: 3847,
-  avg_latency_ms: 4,
-  agents_protected: 142,
-};
-
-function useCountUp(target: number, duration = 2000) {
-  const [value, setValue] = useState(0);
-  const [done, setDone] = useState(false);
-  const prevTarget = useRef(0);
-  const frameRef = useRef(0);
-
-  const animate = useCallback((from: number, to: number, dur: number) => {
-    const start = performance.now();
-    cancelAnimationFrame(frameRef.current);
-    const step = (now: number) => {
-      const p = Math.min((now - start) / dur, 1);
-      const eased = 1 - Math.pow(1 - p, 4);
-      setValue(Math.round(from + (to - from) * eased));
-      if (p < 1) {
-        frameRef.current = requestAnimationFrame(step);
-      } else {
-        setDone(true);
-      }
-    };
-    frameRef.current = requestAnimationFrame(step);
-  }, []);
+/**
+ * Reports what the API actually reports. There is no seeded fallback and
+ * no simulated tick between polls: if /v1/stats does not answer, the band
+ * does not render. Inventing traffic numbers on a security site is not a
+ * design decision we are willing to make.
+ */
+function useStats() {
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [failed, setFailed] = useState(false);
+  const alive = useRef(true);
+  const hasData = useRef(false);
 
   useEffect(() => {
-    if (target === prevTarget.current) return;
-    const from = prevTarget.current;
-    prevTarget.current = target;
-    setDone(false);
-    animate(from, target, from === 0 ? duration : 800);
-  }, [target, duration, animate]);
+    alive.current = true;
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-  return { value, done };
+    const load = async () => {
+      try {
+        const res = await fetch(`${base}/v1/stats`);
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as { data: Stats };
+        if (!alive.current) return;
+        hasData.current = true;
+        setStats(body.data);
+        setFailed(false);
+      } catch {
+        // A later poll failing must not blank out numbers already on screen.
+        if (!alive.current || hasData.current) return;
+        setFailed(true);
+      }
+    };
+
+    void load();
+    const id = setInterval(() => void load(), 30_000);
+    return () => {
+      alive.current = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  return { stats, failed };
+}
+
+function Figure({
+  label,
+  value,
+  suffix,
+  loading,
+  first,
+}: {
+  label: string;
+  value: string;
+  suffix?: string;
+  loading: boolean;
+  first?: boolean;
+}) {
+  return (
+    <div
+      className="py-8 sm:px-10"
+      style={{
+        borderLeft: first ? "none" : "1px solid var(--line)",
+        paddingLeft: first ? 0 : undefined,
+      }}
+    >
+      <div className="eyebrow mb-3">{label}</div>
+      {loading ? (
+        <div className="skeleton h-[34px] w-[7.5ch]" />
+      ) : (
+        <div className="mono tnum text-[30px] font-medium leading-none tracking-[-0.03em] text-fg">
+          {value}
+          {suffix ? (
+            <span className="ml-0.5 text-[18px] text-fg-3">{suffix}</span>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function LiveStats() {
-  const [stats, setStats] = useState<Stats>(FALLBACK);
-  const last = useRef<Stats>(FALLBACK);
-  const [tick, setTick] = useState(0);
+  const { stats, failed } = useStats();
+  const loading = stats === null;
 
-  // Fetch from API
-  useEffect(() => {
-    const url = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-    const load = () =>
-      fetch(`${url}/v1/stats`)
-        .then((r) => r.json())
-        .then((r: { data: Stats }) => {
-          setStats(r.data);
-          last.current = r.data;
-          setTick((t) => t + 1);
-        })
-        .catch(() => setStats(last.current));
-    load();
-    const id = setInterval(load, 10000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Simulate ticking between polls
-  useEffect(() => {
-    const id = setInterval(() => {
-      setStats((prev) => {
-        if (!prev) return FALLBACK;
-        return {
-          ...prev,
-          total_scans: prev.total_scans + Math.floor(Math.random() * 3) + 1,
-          threats_blocked: prev.threats_blocked + (Math.random() > 0.7 ? 1 : 0),
-        };
-      });
-    }, 3000);
-    return () => clearInterval(id);
-  }, [tick]);
-
-  const s = stats ?? FALLBACK;
-  const threatsDisplayed = useCountUp(s.threats_blocked);
-  const scansDisplayed = useCountUp(s.total_scans);
-  const latencyDisplayed = useCountUp(s.avg_latency_ms, 1200);
+  if (failed) return null;
 
   return (
-    <section className="relative bg-[#111] py-32 overflow-hidden">
-      {/* Background glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full border border-[#F6821F]/5 anim-glow-ring pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full border border-[#F6821F]/8 anim-glow-ring pointer-events-none" style={{ animationDelay: "1s" }} />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[180px] h-[180px] rounded-full bg-[#F6821F]/5 blur-3xl pointer-events-none" />
-
-      <div className="relative z-10 max-w-[1100px] mx-auto px-8">
-        {/* ── Hero number: Threats Blocked ── */}
-        <div className="text-center mb-24">
-          <div className="inline-flex items-center gap-2 text-[13px] text-emerald-400 uppercase tracking-[0.12em] font-semibold mb-5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 anim-pulse-dot" />
-            Live
-          </div>
-          <div className={`text-[5rem] md:text-[7rem] font-bold leading-none tracking-tight number-shimmer ${threatsDisplayed.done ? "" : "anim-number-pop"}`}>
-            {threatsDisplayed.value.toLocaleString()}
-          </div>
-          <div className="text-[15px] text-white/40 mt-5 uppercase tracking-[0.15em] font-medium">
-            Threats blocked and counting
-          </div>
+    <section
+      className="border-t"
+      style={{ background: "var(--ink-850)", borderTopColor: "var(--line)" }}
+    >
+      <div className="mx-auto max-w-[1180px] px-6 py-14 lg:px-10">
+        <div className="mb-2 flex items-center gap-2.5">
+          <span
+            className="pulse-dot h-1.5 w-1.5 rounded-[var(--r-pill)]"
+            style={{ background: "var(--safe-fg)" }}
+          />
+          <span className="eyebrow">Live from the API</span>
         </div>
+        <p className="max-w-[46ch] text-[14px] leading-[1.6] text-fg-3">
+          Totals across every account since launch, refreshed every thirty
+          seconds. These are the numbers our own dashboard reads.
+        </p>
 
-        {/* ── Supporting stats: 3-col ── */}
-        <div className="grid grid-cols-3 gap-8 max-w-[700px] mx-auto">
-          {/* Scans processed */}
-          <div className="text-center">
-            <div className={`text-[2.2rem] md:text-[2.8rem] font-bold text-white tracking-tight leading-none ${scansDisplayed.done ? "" : "anim-number-pop"}`}>
-              <span className="inline-flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 anim-pulse-dot shrink-0" />
-                {scansDisplayed.value.toLocaleString()}
-              </span>
-            </div>
-            <div className="text-[12px] text-white/30 mt-2.5 uppercase tracking-[0.1em] font-medium">Scans processed</div>
-          </div>
-
-          {/* Avg latency */}
-          <div className="text-center">
-            <div className={`text-[2.2rem] md:text-[2.8rem] font-bold text-white tracking-tight leading-none ${latencyDisplayed.done ? "" : "anim-number-pop"}`}>
-              {latencyDisplayed.value}ms
-            </div>
-            <div className="text-[12px] text-white/30 mt-2.5 uppercase tracking-[0.1em] font-medium">Avg latency</div>
-          </div>
-
-          {/* Detection accuracy */}
-          <div className="text-center">
-            <div className="text-[2.2rem] md:text-[2.8rem] font-bold text-[#F6821F] tracking-tight leading-none">
-              99.9%
-            </div>
-            <div className="text-[12px] text-white/30 mt-2.5 uppercase tracking-[0.1em] font-medium">Detection accuracy</div>
-          </div>
+        <div className="mt-6 grid grid-cols-1 sm:grid-cols-3">
+          <Figure
+            first
+            label="Inputs scanned"
+            value={(stats?.total_scans ?? 0).toLocaleString("en-US")}
+            loading={loading}
+          />
+          <Figure
+            label="Threats blocked"
+            value={(stats?.threats_blocked ?? 0).toLocaleString("en-US")}
+            loading={loading}
+          />
+          <Figure
+            label="Mean latency"
+            value={String(stats?.avg_latency_ms ?? 0)}
+            suffix="ms"
+            loading={loading}
+          />
         </div>
       </div>
     </section>

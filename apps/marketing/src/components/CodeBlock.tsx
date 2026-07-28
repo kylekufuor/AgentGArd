@@ -1,32 +1,65 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
+import { Icon } from "@/components/Icon";
 
-export function CodeBlock({ code, language, className = "" }: { code: string; language: string; className?: string }) {
-  const [copied, setCopied] = useState(false);
+type CopyState = "idle" | "copying" | "done" | "failed";
 
-  const copy = useCallback(() => {
-    navigator.clipboard.writeText(code).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+export function CodeBlock({
+  code,
+  language,
+  className = "",
+}: {
+  code: string;
+  language: string;
+  className?: string;
+}) {
+  const [state, setState] = useState<CopyState>("idle");
+
+  const copy = useCallback(async () => {
+    setState("copying");
+    try {
+      await navigator.clipboard.writeText(code);
+      setState("done");
+    } catch {
+      setState("failed");
+    }
+    setTimeout(() => setState("idle"), 2000);
   }, [code]);
 
+  const label =
+    state === "done" ? "Copied" : state === "failed" ? "Copy failed" : "Copy";
+
   return (
-    <div className={`relative group rounded-xl bg-[#0a0a0a] border border-white/[0.06] overflow-hidden ${className}`}>
-      <div className="flex items-center justify-between px-5 py-2.5 border-b border-white/[0.06]">
-        <span className="text-[11px] text-[#666] font-mono uppercase tracking-wider">{language}</span>
+    <div
+      className={`overflow-hidden rounded-[var(--r-md)] ${className}`}
+      style={{ background: "var(--ink-950)", border: "1px solid var(--line)" }}
+    >
+      <div
+        className="flex items-center justify-between px-4 py-2.5"
+        style={{ borderBottom: "1px solid var(--line)" }}
+      >
+        <span className="mono text-[11px] uppercase tracking-[0.12em] text-fg-3">
+          {language}
+        </span>
         <button
           onClick={copy}
-          className={`text-[11px] px-2.5 py-1 rounded-md transition-all ${
-            copied ? "text-emerald-400 bg-emerald-400/10" : "text-[#555] hover:text-white hover:bg-white/[0.06]"
-          }`}
+          disabled={state === "copying"}
+          data-loading={state === "copying"}
+          className="btn btn--sm"
+          style={{
+            padding: "0.3rem 0.6rem",
+            color: state === "done" ? "var(--safe-fg)" : "var(--fg-3)",
+            background: state === "done" ? "rgba(95,208,138,0.09)" : "transparent",
+            border: "1px solid transparent",
+          }}
         >
-          {copied ? "Copied!" : "Copy"}
+          <Icon name={state === "done" ? "check" : "copy"} size={13} />
+          {label}
         </button>
       </div>
-      <pre className="p-5 overflow-x-auto text-[13px] leading-[1.7]">
-        <code className="text-[#ccc] font-mono whitespace-pre">{code}</code>
+      <pre className="overflow-x-auto p-5 text-[13px] leading-[1.75]">
+        <code className="mono whitespace-pre text-fg-2">{code}</code>
       </pre>
     </div>
   );

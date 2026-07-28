@@ -1,27 +1,31 @@
 import type { Metadata } from "next";
-import { DM_Sans, JetBrains_Mono } from "next/font/google";
+import { Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 
-const dmSans = DM_Sans({
-  variable: "--font-body",
+/**
+ * One text family for the whole site. Instrument Sans has a narrow,
+ * slightly mechanical lowercase that holds up at 12px next to mono
+ * and still has personality at display size.
+ */
+const sans = Instrument_Sans({
+  variable: "--font-sans",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500", "600", "700"],
 });
 
-const jetbrains = JetBrains_Mono({
-  variable: "--font-display",
+/** Reserved for keys, IDs, code, and threat tokens. Nothing else. */
+const mono = JetBrains_Mono({
+  variable: "--font-mono",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "AgentGard — Protect your AI agents against prompt injections",
+  title: "AgentGard: scan everything your agent loads",
   description:
-    "AgentGard stops prompt injections, jailbreaks, and data leaks before they reach your LLM. One API call. Works with any agent.",
+    "One API call scans the user message plus the tools, skills, and MCP servers your agent loads at runtime. Eleven threat types. The pattern layer answers in under 5ms.",
   icons: { icon: "/brand/favicon.svg" },
 };
 
@@ -31,8 +35,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${jetbrains.variable}`}>
-      <body className="min-h-screen flex flex-col antialiased">
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+      <body className="min-h-screen flex flex-col bg-ink-900 antialiased">
         <Nav />
         <main className="flex-1">{children}</main>
         <Footer />

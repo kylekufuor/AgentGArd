@@ -2,7 +2,20 @@
 
 import { useEffect, useRef } from "react";
 
-const THREAT_LABELS = ["PI", "JB", "DE", "SO", "PII", "HC", "OT"];
+/** Short forms of the eleven threat types the engine actually returns. */
+const THREAT_LABELS = [
+  "PI",
+  "JB",
+  "DE",
+  "SO",
+  "PII",
+  "HC",
+  "OT",
+  "TP",
+  "TOI",
+  "SQLi",
+  "IT",
+];
 
 export function AnimatedGrid() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -12,6 +25,7 @@ export function AnimatedGrid() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let animId: number;
     const gap = 40;
@@ -55,7 +69,9 @@ export function AnimatedGrid() {
       const dpr = window.devicePixelRatio || 1;
       canvas!.width = canvas!.offsetWidth * dpr;
       canvas!.height = canvas!.offsetHeight * dpr;
-      ctx!.scale(dpr, dpr);
+      // setTransform, not scale: scale compounds and leaves the right hand
+      // side of the canvas unpainted after any second call.
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       cols = Math.floor(canvas!.offsetWidth / gap);
       rows = Math.floor(canvas!.offsetHeight / gap);
     }
@@ -127,7 +143,7 @@ export function AnimatedGrid() {
       ctx!.clearRect(0, 0, w, h);
 
       // ── Grid lines ──
-      ctx!.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx!.strokeStyle = "rgba(247,243,237,0.055)";
       ctx!.lineWidth = 1;
       for (let x = 0; x <= w; x += gap) {
         ctx!.beginPath();
@@ -149,7 +165,7 @@ export function AnimatedGrid() {
         if (c.life > c.maxLife) { cells.splice(i, 1); continue; }
         const p = c.life / c.maxLife;
         const alpha = p < 0.15 ? p / 0.15 : p > 0.6 ? 1 - (p - 0.6) / 0.4 : 1;
-        ctx!.fillStyle = `rgba(246,130,31,${alpha * 0.06})`;
+        ctx!.fillStyle = `rgba(246,130,31,${alpha * 0.05})`;
         ctx!.fillRect(c.col * gap + 0.5, c.row * gap + 0.5, gap - 1, gap - 1);
       }
       if (Math.random() < 0.02) spawnAmbientCell();
@@ -166,31 +182,38 @@ export function AnimatedGrid() {
           // Green flash then fade
           const fade = 1 - t.deathFrame / 20;
           if (fade <= 0) { threats.splice(i, 1); continue; }
-          ctx!.fillStyle = `rgba(22,163,74,${fade * 0.3})`;
+          ctx!.fillStyle = `rgba(95,208,138,${fade * 0.22})`;
           ctx!.fillRect(x + 0.5, y + 0.5, gap - 1, gap - 1);
-          ctx!.strokeStyle = `rgba(22,163,74,${fade * 0.5})`;
+          ctx!.strokeStyle = `rgba(95,208,138,${fade * 0.4})`;
           ctx!.lineWidth = 1;
           ctx!.strokeRect(x + 0.5, y + 0.5, gap - 1, gap - 1);
-          // "SAFE" text
-          ctx!.fillStyle = `rgba(22,163,74,${fade * 0.7})`;
-          ctx!.font = `bold 8px 'JetBrains Mono', monospace`;
-          ctx!.textAlign = "center";
-          ctx!.textBaseline = "middle";
-          ctx!.fillText("✓", x + gap / 2, y + gap / 2);
+          // Cleared mark, drawn to the same rules as the icon set:
+          // round caps, round joins, one stroke weight. Not a text glyph.
+          const cx = x + gap / 2;
+          const cy = y + gap / 2;
+          ctx!.strokeStyle = `rgba(95,208,138,${fade * 0.7})`;
+          ctx!.lineWidth = 1.5;
+          ctx!.lineCap = "round";
+          ctx!.lineJoin = "round";
+          ctx!.beginPath();
+          ctx!.moveTo(cx - 4, cy);
+          ctx!.lineTo(cx - 1.2, cy + 2.8);
+          ctx!.lineTo(cx + 4, cy - 3);
+          ctx!.stroke();
           continue;
         }
 
-        // Alive threat — red pulsing square
+        // Alive threat: red pulsing square
         const pulse = 0.5 + 0.5 * Math.sin(t.life * 0.08);
         const a = 0.08 + pulse * 0.1;
-        ctx!.fillStyle = `rgba(220,38,38,${a})`;
+        ctx!.fillStyle = `rgba(242,119,106,${a})`;
         ctx!.fillRect(x + 0.5, y + 0.5, gap - 1, gap - 1);
-        ctx!.strokeStyle = `rgba(220,38,38,${a + 0.08})`;
+        ctx!.strokeStyle = `rgba(242,119,106,${a + 0.08})`;
         ctx!.lineWidth = 0.5;
         ctx!.strokeRect(x + 0.5, y + 0.5, gap - 1, gap - 1);
         // Label
-        ctx!.fillStyle = `rgba(220,38,38,${0.3 + pulse * 0.3})`;
-        ctx!.font = `bold 9px 'JetBrains Mono', monospace`;
+        ctx!.fillStyle = `rgba(242,119,106,${0.28 + pulse * 0.28})`;
+        ctx!.font = `600 9px 'JetBrains Mono', ui-monospace, monospace`;
         ctx!.textAlign = "center";
         ctx!.textBaseline = "middle";
         ctx!.fillText(t.label, x + gap / 2, y + gap / 2);

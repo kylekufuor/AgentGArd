@@ -1,50 +1,67 @@
 import Link from "next/link";
+import { GardMark } from "@/components/Icon";
 
 const COLS = [
-  { title: "Product", links: [
-    { href: "/pricing", label: "Pricing" },
-    { href: "/mcp", label: "MCP" },
-  ]},
-  { title: "Resources", links: [
-    { href: "/docs", label: "Docs" },
-    { href: "/blog", label: "Blog" },
-    { href: "/changelog", label: "Changelog" },
-  ]},
-  { title: "Legal", links: [
-    { href: "/terms", label: "Terms" },
-    { href: "/privacy", label: "Privacy" },
-  ]},
+  {
+    title: "Product",
+    links: [
+      { href: "/pricing", label: "Pricing" },
+      { href: "/mcp", label: "MCP server" },
+      { href: "/about", label: "About" },
+    ],
+  },
+  {
+    title: "Developers",
+    links: [
+      { href: "/docs", label: "Docs" },
+      { href: "/docs/scan", label: "API reference" },
+      { href: "/changelog", label: "Changelog" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/blog", label: "Blog" },
+      { href: "/terms", label: "Terms" },
+      { href: "/privacy", label: "Privacy" },
+    ],
+  },
 ];
 
 export function Footer() {
   return (
-    <footer className="bg-[#0b0b0b] border-t border-[#ffffff06]">
-      <div className="max-w-[1100px] mx-auto px-8 py-16">
-        <div className="flex flex-col md:flex-row gap-12 md:gap-20">
-          <div className="md:max-w-[260px] shrink-0">
-            <Link href="/" className="flex items-center gap-2.5 mb-4">
-              <svg width="18" height="22" viewBox="0 0 32 38" fill="none">
-                <line x1="16" y1="2" x2="16" y2="0" stroke="#F6821F" strokeWidth="2" strokeLinecap="round"/>
-                <rect x="4" y="2" width="24" height="15" rx="5" fill="#F6821F"/>
-                <rect x="7" y="6" width="7" height="4.5" rx="2" fill="#fff"/>
-                <rect x="18" y="6" width="7" height="4.5" rx="2" fill="#fff"/>
-                <path d="M16 37C16 37 2 29 2 21L2 15 16 11 30 15 30 21C30 29 16 37 16 37Z" fill="#F6821F"/>
-                <path d="M8 22L13 27 24 16" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              <span className="text-[15px] font-bold text-white" style={{ fontFamily: "var(--font-display), monospace" }}>AgentGard</span>
+    <footer
+      className="border-t"
+      style={{ background: "var(--ink-950)", borderTopColor: "var(--line)" }}
+    >
+      <div className="mx-auto max-w-[1180px] px-6 py-16 lg:px-10">
+        <div className="flex flex-col gap-14 md:flex-row md:gap-24">
+          <div className="shrink-0 md:max-w-[280px]">
+            <Link href="/" className="mb-4 flex items-center gap-2.5">
+              <GardMark size={18} />
+              <span className="text-[15px] font-semibold tracking-[-0.02em] text-fg">
+                AgentGard
+              </span>
             </Link>
-            <p className="text-[13px] text-[#444] leading-relaxed">
-              Security for production AI agents.
+            <p className="text-[14px] leading-[1.65] text-fg-3">
+              Scanning for agents that load their instructions at runtime.
+              Built in Dallas by Kufgroup LLC.
             </p>
           </div>
-          <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-10">
+
+          <div className="grid flex-1 grid-cols-2 gap-10 sm:grid-cols-3">
             {COLS.map((col) => (
               <div key={col.title}>
-                <h4 className="label-mono mb-5 text-[#707070]" style={{ color: "#707070" }}>{col.title}</h4>
-                <ul className="space-y-3">
+                <h2 className="eyebrow mb-4">{col.title}</h2>
+                <ul className="space-y-2.5">
                   {col.links.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="text-[13px] text-[#444] hover:text-white transition-colors">{link.label}</Link>
+                      <Link
+                        href={link.href}
+                        className="navlink text-[14px] text-fg-2"
+                      >
+                        {link.label}
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -52,11 +69,27 @@ export function Footer() {
             ))}
           </div>
         </div>
-        <div className="mt-16 pt-6 border-t border-[#ffffff06] flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span className="text-[12px] text-[#333]">&copy; 2026 AgentGard. Kufgroup LLC.</span>
-          <div className="flex gap-6">
-            <Link href="/terms" className="text-[12px] text-[#333] hover:text-white transition-colors">Terms</Link>
-            <Link href="/privacy" className="text-[12px] text-[#333] hover:text-white transition-colors">Privacy</Link>
+
+        <div
+          className="mt-16 flex flex-col items-start justify-between gap-3 border-t pt-6 sm:flex-row sm:items-center"
+          style={{ borderTopColor: "var(--line)" }}
+        >
+          <span className="text-[13px] text-fg-3">
+            &copy; 2026 Kufgroup LLC
+          </span>
+          <div className="flex items-center gap-6">
+            <a
+              href="mailto:hello@agentgard.dev"
+              className="navlink text-[13px]"
+            >
+              hello@agentgard.dev
+            </a>
+            <a
+              href="https://status.agentgard.dev"
+              className="navlink text-[13px]"
+            >
+              Status
+            </a>
           </div>
         </div>
       </div>

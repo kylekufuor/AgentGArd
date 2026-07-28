@@ -1,68 +1,156 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { AgentGardIcon } from "@/components/AgentGardIcon";
+import { GardMark, Icon } from "@/components/Icon";
 
-interface Stats { total_scans: number; threats_blocked: number; avg_latency_ms: number; agents_protected: number; }
-const FALLBACK: Stats = { total_scans: 48291, threats_blocked: 3847, avg_latency_ms: 4, agents_protected: 142 };
+interface Stats {
+  total_scans: number;
+  threats_blocked: number;
+  avg_latency_ms: number;
+  agents_protected: number;
+}
 
-function CountUp({ target }: { target: number }) {
-  const [v, setV] = useState(0);
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current || target === 0) return;
-    started.current = true;
-    const t0 = performance.now();
-    const step = (now: number) => { const p = Math.min((now - t0) / 1200, 1); setV(Math.round((1 - Math.pow(1 - p, 3)) * target)); if (p < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-  }, [target]);
-  return <>{v.toLocaleString()}</>;
+type Status = "loading" | "ok" | "unreachable";
+
+function Cell({
+  label,
+  value,
+  status,
+}: {
+  label: string;
+  value: string;
+  status: Status;
+}) {
+  return (
+    <div
+      className="p-4"
+      style={{ background: "var(--ink-850)", borderRadius: "var(--r-sm)" }}
+    >
+      <div className="eyebrow mb-2">{label}</div>
+      {status === "loading" ? (
+        <div className="skeleton h-[18px] w-[6ch]" />
+      ) : (
+        <div className="mono tnum text-[15px] font-medium text-fg">{value}</div>
+      )}
+    </div>
+  );
 }
 
 export default function VerifyPage() {
   const params = useParams();
   const slug = typeof params.slug === "string" ? params.slug : "";
-  const [stats, setStats] = useState<Stats>(FALLBACK);
-  const [ok, setOk] = useState(true);
-  const [now] = useState(() => new Date().toISOString());
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [status, setStatus] = useState<Status>("loading");
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
 
   useEffect(() => {
-    const url = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-    fetch(`${url}/v1/stats`)
-      .then((r) => r.json())
-      .then((r: { data: Stats }) => setStats(r.data))
-      .catch(() => setOk(false));
+    const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+    fetch(`${base}/v1/stats`)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
+      .then((r: { data: Stats }) => {
+        setStats(r.data);
+        setStatus("ok");
+        setCheckedAt(new Date().toLocaleTimeString());
+      })
+      .catch(() => setStatus("unreachable"));
   }, []);
 
   const agentName = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const ok = status === "ok";
+  const tone = ok
+    ? "var(--safe-fg)"
+    : status === "loading"
+      ? "var(--fg-3)"
+      : "var(--warn)";
 
   return (
-    <div className="bg-[#111] min-h-screen pt-28 pb-20">
-      <div className="max-w-md mx-auto px-6 text-center">
-        <div className="mb-6"><AgentGardIcon color={ok ? "green" : "red"} size={56} /></div>
-        <div className="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] p-8 shadow-sm">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <span className={`w-2.5 h-2.5 rounded-full ${ok ? "bg-emerald-500 anim-pulse-dot" : "bg-red-500"}`} />
-            <span className={`text-sm font-medium ${ok ? "text-emerald-400" : "text-red-400"}`}>
-              {ok ? "Protected & Active" : "Unable to verify"}
+    <div className="min-h-screen pb-24 pt-32">
+      <div className="mx-auto max-w-[460px] px-6">
+        <div className="mb-7 flex justify-center">
+          <GardMark size={44} color={ok ? "var(--safe)" : "var(--accent)"} />
+        </div>
+
+        <div
+          className="p-7"
+          style={{
+            background: "var(--ink-800)",
+            border: "1px solid var(--line)",
+            borderRadius: "var(--r-md)",
+          }}
+        >
+          <div className="mb-5 flex items-center justify-center gap-2.5">
+            <span
+              className={status === "loading" ? "" : "pulse-dot"}
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: "var(--r-pill)",
+                background: tone,
+              }}
+            />
+            <span className="text-[14px] font-medium" style={{ color: tone }}>
+              {status === "loading"
+                ? "Checking"
+                : ok
+                  ? "Protected and active"
+                  : "Cannot reach the API right now"}
             </span>
           </div>
-          <h1 className="text-lg font-bold text-white mb-1">This agent is protected by AgentGard</h1>
-          {slug && <p className="text-[13px] text-[#888] mb-6">{agentName}</p>}
-          <div className="grid grid-cols-2 gap-3 mb-6">
-            <div className="bg-[#222] rounded-xl p-3.5"><div className="text-lg font-bold text-white"><CountUp target={stats.total_scans} /></div><div className="text-[11px] text-[#888]">Scans today</div></div>
-            <div className="bg-[#222] rounded-xl p-3.5"><div className="text-lg font-bold text-white"><CountUp target={stats.threats_blocked} /></div><div className="text-[11px] text-[#888]">Threats blocked</div></div>
-            <div className="bg-[#222] rounded-xl p-3.5"><div className="text-lg font-bold text-white">99.9%</div><div className="text-[11px] text-[#888]">Uptime</div></div>
-            <div className="bg-[#222] rounded-xl p-3.5"><div className="text-[11px] text-[#888] mb-0.5">Last verified</div><div className="text-[11px] font-mono text-white">{new Date(now).toLocaleString()}</div></div>
+
+          <h1 className="text-center text-[18px] font-semibold tracking-[-0.02em] text-fg">
+            This agent is protected by AgentGard
+          </h1>
+          {slug && (
+            <p className="mono mt-2 text-center text-[13px] text-fg-3">{agentName}</p>
+          )}
+
+          <div className="mt-7 grid grid-cols-2 gap-2.5">
+            <Cell
+              label="Inputs scanned"
+              value={(stats?.total_scans ?? 0).toLocaleString("en-US")}
+              status={status}
+            />
+            <Cell
+              label="Threats blocked"
+              value={(stats?.threats_blocked ?? 0).toLocaleString("en-US")}
+              status={status}
+            />
+            <Cell
+              label="Mean latency"
+              value={`${stats?.avg_latency_ms ?? 0}ms`}
+              status={status}
+            />
+            <Cell label="Checked" value={checkedAt ?? ""} status={status} />
           </div>
-          <div className="text-left border-t border-[#2a2a2a] pt-5">
-            <h3 className="text-sm font-semibold text-white mb-2">What is AgentGard?</h3>
-            <p className="text-[12px] text-[#888] leading-relaxed">AgentGard is a security API that scans user inputs before they reach an AI agent. It detects prompt injections, jailbreaks, PII exposure, and other threats in milliseconds. When you see the &ldquo;Protected by AgentGard&rdquo; badge, every message is scanned for safety before the agent processes it.</p>
+
+          <div
+            className="mt-7 border-t pt-5 text-left"
+            style={{ borderTopColor: "var(--line)" }}
+          >
+            <h2 className="mb-2 text-[14px] font-semibold text-fg">
+              What is AgentGard?
+            </h2>
+            <p className="text-[13px] leading-[1.7] text-fg-3">
+              A scanning API that checks user input, tool definitions, and tool
+              output before an agent acts on any of them. Eleven threat types,
+              with the pattern layer answering in under five milliseconds. When
+              you see this badge, everything reaching the agent has been through
+              it.
+            </p>
           </div>
         </div>
-        <Link href="/" className="inline-flex items-center gap-1 mt-6 text-sm text-[#F6821F] hover:underline font-medium">Learn more at agentgard.dev &rarr;</Link>
+
+        <div className="mt-7 text-center">
+          <Link href="/" className="link inline-flex items-center gap-2 text-[14px]">
+            More at agentgard.dev
+            <Icon name="arrowRight" size={14} />
+          </Link>
+        </div>
       </div>
     </div>
   );
