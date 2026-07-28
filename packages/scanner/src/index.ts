@@ -27,4 +27,4 @@ export type {
   ThreatSeverity,
   SuggestedPattern,
 } from "./analyze.js";
-export type { LLMResult, ScanPayload, ScanResult, DetectionLayer } from "./types.js";
+export type { LLMResult, ScanPayload, ScanResult, DetectionLayer, ScanSurface } from "./types.js";

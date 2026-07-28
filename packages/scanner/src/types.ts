@@ -9,9 +9,19 @@ export interface LLMResult {
   tokensUsed: number;
 }
 
+/**
+ * Which surface the input came from. Definitions and outputs are treated as
+ * FULLY untrusted by the classifier — the entire blob (tool name, description,
+ * every parameter name, `required`, defaults, non-standard schema fields) is
+ * suspect, not just a user message.
+ */
+export type ScanSurface = "input" | "tool_definition" | "tool_output";
+
 export interface ScanPayload {
   input: string;
   agentContext?: string;
+  /** Defaults to "input" when omitted. */
+  surface?: ScanSurface;
   options?: {
     threatTypes?: ThreatType[];
     confidenceThreshold?: number;

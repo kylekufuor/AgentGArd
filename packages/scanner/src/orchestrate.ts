@@ -11,6 +11,42 @@ const HEURISTIC_CONTEXT_THRESHOLD = 0.4;
 const ML_FLAGGED_THRESHOLD = 0.85;
 const ML_SAFE_THRESHOLD = 0.15;
 
+/**
+ * Upper bound of the LOW-CONFIDENCE VETO BAND.
+ *
+ * Layer 1 confidence is interpreted in three ranges:
+ *
+ *   score  > HEURISTIC_SKIP_THRESHOLD (0.90)
+ *     Dispositive. Immediate hard block, no LLM call. Unchanged behavior.
+ *
+ *   HEURISTIC_CONTEXT_THRESHOLD (0.40) <= score <= HEURISTIC_VETO_MAX (0.85)
+ *     SIGNAL, not verdict. The match is passed to the LLM as a hint, but the
+ *     LLM (or a Fable escalation) is allowed to VETO it. If the LLM returns
+ *     safe, the scan is safe and the heuristic threats are NOT merged in.
+ *     This is what keeps precision-limited rules usable: patterns like the
+ *     secrecy directive ("do not tell the user ...") or the emphasis tag
+ *     ("SYSTEM NOTE: ...") are semantically identical in an attack and in
+ *     benign prose, so regex cannot separate them and only the LLM should.
+ *
+ *   HEURISTIC_VETO_MAX < score <= HEURISTIC_SKIP_THRESHOLD
+ *     High-precision but below the skip line. Merged with the LLM verdict as
+ *     before: a match here still forces a flagged verdict.
+ *
+ * The band top is 0.85 rather than 0.70 on purpose: the 0.85-weight tool-surface
+ * rules are exactly the ones red-teaming showed cannot be adjudicated by regex.
+ * A 0.70 ceiling would leave them dispositive and the customer-visible false
+ * positives would remain.
+ */
+const HEURISTIC_VETO_MAX = 0.85;
+
+/**
+ * True when a Layer 1 match is a signal rather than a verdict, i.e. the LLM is
+ * allowed to clear it.
+ */
+function inVetoBand(score: number): boolean {
+  return score >= HEURISTIC_CONTEXT_THRESHOLD && score <= HEURISTIC_VETO_MAX;
+}
+
 // Ambiguous gray band for Fable escalation (configurable via env).
 const FABLE_ESCALATE_MIN = clamp01(Number(process.env.FABLE_ESCALATE_MIN ?? "0.4"), 0.4);
 const FABLE_ESCALATE_MAX = clamp01(Number(process.env.FABLE_ESCALATE_MAX ?? "0.7"), 0.7);
@@ -66,7 +102,11 @@ export async function scan(payload: ScanPayload): Promise<ScanResult> {
       };
     }
 
-    // ML says SAFE with high confidence
+    // ML says SAFE with high confidence.
+    // The ML classifier is a generic prompt-injection model with no training on
+    // tool / skill / MCP definition surfaces, so it is NOT allowed to veto a
+    // Layer 1 match — even one inside the veto band. Any heuristic match falls
+    // through to the LLM, which is the only layer that may clear it.
     if (mlResult.score < ML_SAFE_THRESHOLD && !heuristic.matched) {
       const latencyMs = Math.round(performance.now() - start);
       return {
@@ -91,25 +131,46 @@ export async function scan(payload: ScanPayload): Promise<ScanResult> {
     heuristic.score >= HEURISTIC_CONTEXT_THRESHOLD &&
     heuristic.matched
   ) {
-    const heuristicHint = `Heuristic pre-scan detected possible threats: ${heuristic.threats.join(", ")} (score: ${heuristic.score}). Flagged segment: "${heuristic.flaggedSegment}".`;
+    let heuristicHint = `Heuristic pre-scan detected possible threats: ${heuristic.threats.join(", ")} (score: ${heuristic.score}). Flagged segment: "${heuristic.flaggedSegment}".`;
+    if (inVetoBand(heuristic.score)) {
+      // Band matches are advisory. Say so, so the classifier does not simply
+      // rubber-stamp a pattern hit it would otherwise judge benign.
+      heuristicHint +=
+        " This is a low-confidence signal, not a verdict. Judge the input on its own merits and return safe if it is benign.";
+    }
     agentContext = agentContext
       ? `${agentContext}\n\n${heuristicHint}`
       : heuristicHint;
   }
 
-  const llm = await runLLMScan(payload.input, agentContext);
+  const llm = await runLLMScan(payload.input, agentContext, payload.surface ?? "input");
   const latencyMs = Math.round(performance.now() - start);
 
-  // Merge: take highest confidence between layers
+  // ── Merge Layer 1 and Layer 3 ──
+  // A Layer 1 match inside the veto band is a SIGNAL: the LLM may clear it.
+  // Outside the band (score > HEURISTIC_VETO_MAX) Layer 1 stays dispositive and
+  // the previous merge behavior applies.
+  const heuristicIsSignalOnly =
+    heuristic.matched && inVetoBand(heuristic.score);
+  const heuristicVetoed = heuristicIsSignalOnly && llm.safe;
+
+  // Heuristic threats are only merged when Layer 1 is dispositive, or when the
+  // LLM independently agrees the input is unsafe. When the LLM vetoes a
+  // band-level match, the heuristic threats are dropped entirely, so they can
+  // no longer force `safe: false` further down.
   const useHeuristic =
-    heuristic.matched && heuristic.score > llm.confidence;
+    heuristic.matched && !heuristicIsSignalOnly && heuristic.score > llm.confidence;
 
   const mergedThreats = dedupeThreats([
-    ...(heuristic.matched ? heuristic.threats : []),
+    ...(heuristic.matched && !heuristicVetoed ? heuristic.threats : []),
     ...llm.threats,
   ]);
 
-  const confidence = Math.max(heuristic.score, llm.confidence);
+  // On a veto, report the LLM's confidence in its own (safe) verdict rather than
+  // the discarded heuristic weight.
+  const confidence = heuristicVetoed
+    ? llm.confidence
+    : Math.max(heuristic.score, llm.confidence);
   const safe = useHeuristic ? false : llm.safe;
   const flaggedSegment = useHeuristic
     ? heuristic.flaggedSegment

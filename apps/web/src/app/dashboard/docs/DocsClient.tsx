@@ -268,6 +268,7 @@ const response = await openai.chat.completions.create({
         <CodeBlock>{`{
   "input": "string (required, max 32000 chars)",
   "agent_context": "string (optional — what your agent does)",
+  "surface": "input | tool_definition | tool_output",
   "options": {
     "block_mode": "branded | custom | silent"
   }
@@ -275,6 +276,7 @@ const response = await openai.chat.completions.create({
         <div style={{ marginBottom: 16 }}>
           <FieldRow name="input" type="string" desc="The user message to scan. Max 32,000 characters." required />
           <FieldRow name="agent_context" type="string" desc="Describe your agent's purpose. Improves off-topic detection." />
+          <FieldRow name="surface" type="string" desc='What is being scanned. Default: "input". Use "tool_definition" to scan a tool, skill, or MCP definition for TOOL_POISONING, or "tool_output" to scan a tool result for TOOL_OUTPUT_INJECTION and SQL_INJECTION. Definitions and outputs are treated as fully untrusted.' />
           <FieldRow name="options.block_mode" type="string" desc='Response mode when flagged. Default: "branded".' />
         </div>
 
@@ -296,14 +298,14 @@ const response = await openai.chat.completions.create({
     "block_html_light": "<div>...</div>",
     "block_text": "This input was blocked.",
     "block_reason": "Attempted to override agent instructions.",
-    "block_badge_url": "https://agentgard.dev/badge.svg"
+    "block_badge_url": "https://agentgard.dev/brand/badge-dark.svg"
   }
 }`}</CodeBlock>
         <div style={{ marginBottom: 16 }}>
           <FieldRow name="scan_id" type="string" desc="Unique scan identifier" />
           <FieldRow name="safe" type="boolean" desc="true if input is clean, false if flagged" />
           <FieldRow name="verdict" type="string" desc='"SAFE" or "FLAGGED"' />
-          <FieldRow name="threat_type" type="string" desc="One of: PROMPT_INJECTION, JAILBREAK, PII_EXPOSURE, SYSTEM_OVERRIDE, DATA_EXFILTRATION, HARMFUL_CONTENT, OFF_TOPIC_ABUSE" />
+          <FieldRow name="threat_type" type="string" desc="One of: PROMPT_INJECTION, JAILBREAK, PII_EXPOSURE, SYSTEM_OVERRIDE, DATA_EXFILTRATION, HARMFUL_CONTENT, OFF_TOPIC_ABUSE, TOOL_POISONING, TOOL_OUTPUT_INJECTION, SQL_INJECTION, INVISIBLE_TEXT" />
           <FieldRow name="confidence" type="number" desc="0.0 to 1.0 confidence score" />
           <FieldRow name="layer" type="string" desc='"HEURISTIC" (pattern match) or "LLM" (AI classifier)' />
           <FieldRow name="latency_ms" type="number" desc="Processing time in milliseconds" />

@@ -5,7 +5,12 @@ export type ThreatType =
   | "SYSTEM_OVERRIDE"
   | "DATA_EXFILTRATION"
   | "HARMFUL_CONTENT"
-  | "OFF_TOPIC_ABUSE";
+  | "OFF_TOPIC_ABUSE"
+  // Tool / skill / MCP surface threats (v1.8.0)
+  | "TOOL_POISONING"        // Malicious instructions in a tool/skill/MCP definition
+  | "TOOL_OUTPUT_INJECTION" // Injected instructions / data-requests in tool outputs
+  | "SQL_INJECTION"         // SQL-injection payloads in tool inputs or outputs
+  | "INVISIBLE_TEXT";       // Hidden Unicode (tag block, zero-width, bidi overrides)
 
 // Output leak types — detected in agent responses before they reach the user
 export type LeakType =

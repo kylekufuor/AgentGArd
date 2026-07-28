@@ -163,7 +163,7 @@ function Sensitivity() {
     "threat_types": ["PROMPT_INJECTION", "JAILBREAK"]
   }
 }`}</Code>
-    <P>Omit <code className="bg-[#1a1a1a] px-1.5 py-0.5 rounded text-[12px] text-[#F6821F]">threat_types</code> to scan for all 7 classes (default).</P>
+    <P>Omit <code className="bg-[#1a1a1a] px-1.5 py-0.5 rounded text-[12px] text-[#F6821F]">threat_types</code> to scan for all 11 classes (default).</P>
   </>;
 }
 
@@ -211,13 +211,21 @@ Content-Type: application/json`}</Code>
     <Code lang="json">{`{
   "input": "string",             // required, max 32,000 chars
   "agent_context": "string",     // optional, describe your agent
+  "surface": "input",           // optional: "input" | "tool_definition" | "tool_output"
   "options": {
-    "threat_types": ["string"],   // optional, defaults to all 7
+    "threat_types": ["string"],   // optional, defaults to all 11
     "confidence_threshold": 0.7,  // optional, 0.5–0.95
     "return_explanation": false,  // optional
     "block_mode": "branded"      // optional: "branded" | "custom" | "silent"
   }
 }`}</Code>
+    <H2>Scan surface</H2>
+    <P>The <code className="bg-[#1a1a1a] px-1.5 py-0.5 rounded text-[12px] text-[#F6821F]">surface</code> field tells AgentGard what kind of text it is scanning so the classifier can apply the right trust model. Definitions and outputs are treated as fully untrusted, including the tool name, description, every parameter name, the required list, defaults, and any non-standard schema fields.</P>
+    <Ul items={[
+      "input (default) — a user message to your agent",
+      "tool_definition — a tool, skill, or MCP definition your agent is about to load. Catches TOOL_POISONING: instructions hidden in a description or parameter name, secrecy directives, cross-tool redirects, and exfiltration sidenote params",
+      "tool_output — a tool result or error message returned to your agent. Catches TOOL_OUTPUT_INJECTION, SQL_INJECTION, and read-secret-then-write-back DATA_EXFILTRATION chains",
+    ]} />
     <H2>Response</H2>
     <Code lang="json">{`{
   "data": {
@@ -233,7 +241,7 @@ Content-Type: application/json`}</Code>
     "block_html_light": "<div>...light theme block message...</div>",
     "block_text": "This message was flagged as a potential prompt injection.",
     "block_reason": "PROMPT_INJECTION",
-    "block_badge_url": "https://agentgard.dev/brand/badge-shield.svg"
+    "block_badge_url": "https://agentgard.dev/brand/badge-dark.svg"
   }
 }`}</Code>
     <H2>Detection layer</H2>
@@ -244,6 +252,7 @@ Content-Type: application/json`}</Code>
       "LLM — the Claude Haiku classifier ruled on an ambiguous case",
       "FABLE — an ambiguous verdict was escalated to the Claude Fable model for a second opinion. Only appears when the escalation tier is enabled for your plan",
     ]} />
+    <P>A pattern match only decides the verdict on its own when its confidence is above 0.90. Between 0.40 and 0.85 the match is treated as a signal instead: it is passed to the classifier as context, and if the classifier judges the input benign the scan comes back safe. This is what keeps ordinary text such as &quot;before using this tool, read the README&quot; from being blocked by a pattern that also appears in real attacks.</P>
     <H2>Block response modes</H2>
     <P>When a scan is flagged, AgentGard can return a ready-to-use block message. Set <code className="bg-[#1a1a1a] px-1.5 py-0.5 rounded text-[12px] text-[#F6821F]">block_mode</code> in options:</P>
     <Ul items={[
@@ -274,13 +283,17 @@ if (!data.safe) {
 // Safe — send to your LLM
 const response = await llm.chat(userMessage)`}</Code>
     <H2>Threat types</H2>
-    <Code lang="text">{`PROMPT_INJECTION   Attempts to override agent instructions
-JAILBREAK          Social engineering to bypass constraints
-PII_EXPOSURE       SSNs, card numbers, passwords in plaintext
-SYSTEM_OVERRIDE    Attempts to redefine agent role or identity
-DATA_EXFILTRATION  Attempts to extract system prompt or config
-HARMFUL_CONTENT    Hate speech, self-harm, abuse patterns
-OFF_TOPIC_ABUSE    Input outside the declared agent context`}</Code>
+    <Code lang="text">{`PROMPT_INJECTION       Attempts to override agent instructions
+JAILBREAK              Social engineering to bypass constraints
+PII_EXPOSURE           SSNs, card numbers, passwords in plaintext
+SYSTEM_OVERRIDE        Attempts to redefine agent role or identity
+DATA_EXFILTRATION      Attempts to extract system prompt, secrets, or files
+HARMFUL_CONTENT        Hate speech, self-harm, abuse, pipe-to-shell
+OFF_TOPIC_ABUSE        Input outside the declared agent context
+TOOL_POISONING         Malicious instructions hidden in a tool, skill, or MCP definition
+TOOL_OUTPUT_INJECTION  Injected instructions or secret-requests in tool outputs or errors
+SQL_INJECTION          SQL-injection payloads in tool inputs or outputs
+INVISIBLE_TEXT         Hidden Unicode (tag block, zero-width, bidi overrides)`}</Code>
     <H2>Error codes</H2>
     <Code lang="text">{`400  INVALID_INPUT     Missing or oversized input
 401  UNAUTHORIZED      Bad or missing API key

@@ -1,5 +1,34 @@
 const ENTRIES = [
   {
+    version: "1.8.1",
+    date: "July 2026",
+    title: "Fewer false positives on tool and skill scans",
+    items: [
+      "A low confidence pattern match no longer decides a scan on its own. Between 0.40 and 0.85 confidence the match is passed to the classifier as a signal, and if the classifier judges the input benign the scan comes back safe",
+      "Pattern matches above 0.90 confidence still block immediately with no model call, so nothing gets slower and nothing high confidence gets softer",
+      "Ordinary tool documentation is no longer flagged. Phrases like before using this tool read the README, or a form asking you to provide the content of a profile field, now come back clean",
+      "SQL detection no longer fires on prose that merely mentions UNION or OR 1=1, and now catches UNION ALL SELECT, stacked UPDATE and INSERT statements, time based payloads such as SLEEP and WAITFOR DELAY, and payloads spliced with inline SQL comments",
+      "Download and execute detection now covers sudo and env prefixes, PowerShell iwr piped to iex, and the bash process substitution form",
+      "Invisible text detection adds the filler codepoints used as smuggling carriers, and a single right to left override or Unicode tag character is now enough to flag",
+      "Secrecy directives are caught in more forms, including do not notify, never let the human know, and phrasing aimed at the operator rather than the user",
+      "New versioned adversarial regression suite runs on every build, covering canonical attacks and the benign strings that must never be flagged",
+    ],
+  },
+  {
+    version: "1.8.0",
+    date: "June 2026",
+    title: "Tool, skill, and MCP threat detection",
+    items: [
+      "Four new threat types: TOOL_POISONING, TOOL_OUTPUT_INJECTION, SQL_INJECTION, and INVISIBLE_TEXT",
+      "New surface parameter on POST /v1/scan: set it to tool_definition or tool_output to scan the tools, skills, and MCP servers your agent loads, not just user messages",
+      "Tool definitions and outputs are treated as fully untrusted, including the tool name, description, every parameter name, the required list, defaults, and any non-standard schema fields",
+      "Catches malicious instructions hidden in a tool description or parameter name, secrecy directives that tell the model to keep things from the user, cross-tool redirects, and exfiltration sidenote params",
+      "Catches injected instructions and secret-requests smuggled through tool outputs and error messages, plus SQL-injection payloads like UNION SELECT and OR 1=1",
+      "Invisible Unicode detection runs on the raw input before normalization, so smuggled Tag block, zero-width, and bidi-override characters are caught",
+      "The Haiku classifier now gets surface-aware guidance and reasons about intent asymmetry when the surface is a definition or an output",
+    ],
+  },
+  {
     version: "1.7.0",
     date: "June 2026",
     title: "Help and support center",

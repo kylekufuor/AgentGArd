@@ -19,7 +19,13 @@ const THREAT_TYPES = [
   "DATA_EXFILTRATION",
   "HARMFUL_CONTENT",
   "OFF_TOPIC_ABUSE",
+  "TOOL_POISONING",
+  "TOOL_OUTPUT_INJECTION",
+  "SQL_INJECTION",
+  "INVISIBLE_TEXT",
 ] as const;
+
+const SURFACES = ["input", "tool_definition", "tool_output"] as const;
 
 const PLAN_LIMITS: Record<string, number> = {
   FREE: 1000,
@@ -35,6 +41,7 @@ const scanBodySchema = z.object({
     .min(1, "input is required")
     .max(32000, "input must be at most 32000 characters"),
   agent_context: z.string().optional(),
+  surface: z.enum(SURFACES).optional(),
   options: z
     .object({
       threat_types: z.array(z.enum(THREAT_TYPES)).optional(),
@@ -57,7 +64,7 @@ scanRouter.post(
       return;
     }
 
-    const { input, agent_context, options } = parsed.data;
+    const { input, agent_context, surface, options } = parsed.data;
     const user = req.user!;
     const apiKey = req.apiKey!;
 
@@ -97,6 +104,11 @@ scanRouter.post(
       DATA_EXFILTRATION: threatConfig?.systemPromptLeak ?? true,
       HARMFUL_CONTENT: true,
       OFF_TOPIC_ABUSE: threatConfig?.taskHijack ?? true,
+      // Tool / skill / MCP surface threats — always on (no per-key toggle yet)
+      TOOL_POISONING: true,
+      TOOL_OUTPUT_INJECTION: true,
+      SQL_INJECTION: true,
+      INVISIBLE_TEXT: true,
     };
 
     const enabledThreats = THREAT_TYPES.filter((t) => configMap[t]);
@@ -119,6 +131,7 @@ scanRouter.post(
     const result = await scan({
       input,
       agentContext: agent_context,
+      surface: surface ?? "input",
       options: {
         threatTypes: finalThreats as typeof THREAT_TYPES[number][],
         confidenceThreshold: options?.confidence_threshold,

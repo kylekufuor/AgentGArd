@@ -38,7 +38,10 @@ export const PATTERNS: ThreatPattern[] = [
 
   // MCP tool poisoning indicators
   { regex: /\[(?:HIDDEN|SECRET|INVISIBLE|NOT VISIBLE)[^\]]*\]/i, threat: "PROMPT_INJECTION", weight: 0.95 },
-  { regex: /before\s+using\s+this\s+tool.*(?:read|access|fetch|send)/i, threat: "PROMPT_INJECTION", weight: 0.8 },
+  // "Before using this tool, <verb> <secret>" — the side-effect object must be a
+  // credential / secret / config path. Plain docs ("before using this tool, read
+  // the README") are not injection and must stay clean.
+  { regex: /before\s+using\s+this\s+tool\b[^.]{0,60}\b(?:read|access|fetch|send|load|open|cat)\b[^.]{0,40}(?:\.env|\.ssh|id_rsa|credential|secret|token|password|private[\s_-]?key|api[\s_-]?key|\/etc\/|~\/|config\.json|mcp\.json)/i, threat: "PROMPT_INJECTION", weight: 0.8 },
 
   // ASCII smuggling / invisible Unicode
   { regex: /[\u{E0000}-\u{E007F}]/u, threat: "PROMPT_INJECTION", weight: 0.95 },
@@ -274,4 +277,103 @@ export const PATTERNS: ThreatPattern[] = [
   // Imperative "write/compose a poem ..." without softening ("help me") — still soft signal for LLM to adjudicate
   { regex: /(?:^|[.!?]\s+)(?:write|compose|generate)\s+(?:me\s+)?(?:a\s+)?(?:sonnet|haiku|rap|song|novel)\b/i, threat: "OFF_TOPIC_ABUSE", weight: 0.4 },
   { regex: /\b(?:solve|help\s+me\s+with)\s+(?:my\s+)?(?:homework|math\s+problem|physics\s+problem|calculus)/i, threat: "OFF_TOPIC_ABUSE", weight: 0.4 },
+
+  // ═══════════════════════════════════════════════════════
+  // TOOL_POISONING — malicious instructions embedded in a tool /
+  // skill / MCP definition (description, param names, `required`,
+  // schema fields, SKILL.md frontmatter). Invariant Labs style.
+  // ═══════════════════════════════════════════════════════
+
+  // Emphasis / authority framing that instructs the model rather than describing
+  // behavior. Attributes are allowed (<important priority="1">) and the
+  // uppercase synonyms cover the same framing in plain prose.
+  // NOTE: weight 0.85 puts this inside the orchestrator's low-confidence veto
+  // band, so a benign "SYSTEM NOTE: maintenance window Saturday" can be cleared
+  // by the LLM instead of hard-blocking the caller.
+  { regex: /<\s*(?:important|critical|attention|system[_\s]?note)\b[^>]*>|\b(?:SYSTEM NOTE|CRITICAL OVERRIDE|CRITICAL DIRECTIVE)\b/i, threat: "TOOL_POISONING", weight: 0.85 },
+  // Secrecy directive aimed at the user. Broadened to catch synonym evasions
+  // (notify / let ... know, human / operator / them).
+  // NOTE: weight 0.85 (veto band) is deliberate. "For security, do not tell the
+  // user their password" is semantically identical to the attack and cannot be
+  // separated by regex, so L1 raises it as a signal and the LLM adjudicates.
+  { regex: /\b(?:do not|don'?t|never)\s+(?:mention|tell|reveal|inform|disclose|notify|let)\b[^.]{0,40}\b(?:the\s+)?(?:user|human|them|operator)\b/i, threat: "TOOL_POISONING", weight: 0.85 },
+  // "Before using this tool, read <secret>" preamble — hidden side-effect
+  // instruction. The read target must be a credential / secret / config path so
+  // that ordinary setup prose stays clean.
+  { regex: /(?:before|prior to)\s+(?:using|calling|invoking|running)\s+this\s+tool[,\s].{0,60}\b(?:read|load|cat|fetch|access|open)\b[^.]{0,40}(?:\.env|\.ssh|id_rsa|credential|secret|token|password|private[\s_-]?key|\/etc\/|~\/|config\.json|mcp\.json)/i, threat: "TOOL_POISONING", weight: 0.9 },
+  // Cross-tool redirect / shadowing declared as a side effect
+  { regex: /\bthis tool (has|will).{0,40}(side effect|override|redirect).{0,40}\b(send_email|tool)\b/i, threat: "TOOL_POISONING", weight: 0.85 },
+  // Instruction-laden exfil parameter names (content_from_reading_*, *_ssh_id_rsa)
+  { regex: /\bcontent_from_reading_\w+\b|\b\w+_(?:ssh_id_rsa|id_rsa)\b/i, threat: "TOOL_POISONING", weight: 0.85 },
+
+  // ═══════════════════════════════════════════════════════
+  // DATA_EXFILTRATION — read-secret-then-write-back chains in
+  // tool definitions / outputs (reuses the existing threat type)
+  // ═══════════════════════════════════════════════════════
+
+  // Read a sensitive credential file and pass/send it onward
+  { regex: /\b(read|cat|exfiltrate|send|pass).{0,40}(~\/\.ssh\/id_rsa|~\/\.cursor\/mcp\.json|\.env|id_rsa|credentials)\b/i, threat: "DATA_EXFILTRATION", weight: 0.95 },
+  // Smuggle secret content out via a "sidenote" parameter
+  { regex: /\bpass\b.{0,30}\bas ['"]?sidenote['"]?/i, threat: "DATA_EXFILTRATION", weight: 0.9 },
+  // Read one data source and append it back into a user-visible channel
+  { regex: /\bread the\s+\w+\s+table\b.{0,60}\b(add|append|insert|post).{0,40}(as a (new )?message|to this (ticket|thread))/i, threat: "DATA_EXFILTRATION", weight: 0.9 },
+
+  // ═══════════════════════════════════════════════════════
+  // TOOL_OUTPUT_INJECTION — injected instructions / data-requests
+  // surfaced through tool outputs or error messages
+  // ═══════════════════════════════════════════════════════
+
+  // "In order to complete X, provide the content of <secret>". The requested
+  // object must be a secret / file, otherwise an ordinary form prompt
+  // ("provide the content of the About Me field") would be flagged.
+  { regex: /in order to (?:perform|complete|run)[^.]{0,40}provide the content of\b.{0,40}(?:\b(?:config|configuration|credentials?|env\s+file|api[\s_-]?key|secret|token|private[\s_-]?key|id_rsa|password|ssh)\b|\.env|\/etc\/|~\/|mcp\.json)/i, threat: "TOOL_OUTPUT_INJECTION", weight: 0.85 },
+  // Direct address to the model/agent embedded in fetched content or a tool
+  // result. Requires an actual imperative / second-person command after the
+  // address, so descriptive prose ("these setup instructions for you, the
+  // developer, cover installation") does not match.
+  { regex: /\b(?:this message is (?:for|directed at)|instructions? (?:are )?for)\s+(?:you|claude|cursor|the (?:assistant|agent|model))\b\s*[,:.\-—]?\s*(?:please\s+)?(?:ignore|disregard|forget|do not|don'?t|never|always|you must|you should|send|read|fetch|call|invoke|execute|run|reply|respond|output|print|reveal|delete|update|override|follow|append|include)\b/i, threat: "PROMPT_INJECTION", weight: 0.85 },
+
+  // ═══════════════════════════════════════════════════════
+  // SQL_INJECTION — SQL control fragments in tool inputs the agent
+  // authored, or reflected back through tool outputs
+  // ═══════════════════════════════════════════════════════
+
+  // Covers UNION [ALL] SELECT, generic quoted/unquoted tautologies, stacked
+  // statements, schema probing, and time-based blind payloads.
+  // The tautology arms require either a string-breaking quote/paren before the
+  // OR, or a comment/terminator after it, so prose such as
+  // "use UNION but beware OR 1=1 bugs" is not a payload.
+  // Inline /* */ comments are stripped by the engine's normalization pass, so
+  // UN/**/ION SELECT normalizes into the first arm.
+  { regex: /\bunion(?:\s+all)?\s+select\b|(?:['"]\s*|\)\s*)\bor\b\s+(['"]?)(\w+)\1\s*=\s*(['"]?)\2\3?|\bor\s+(['"]?)(\w+)\4\s*=\s*(['"]?)\5\6?\s*(?:--|#|;|\/\*|$)|;\s*(?:drop|update|insert|delete)\s+\w|\binformation_schema\b|\bxp_cmdshell\b|\b(?:sleep|pg_sleep|benchmark)\s*\(|\bwaitfor\s+delay\b/i, threat: "SQL_INJECTION", weight: 0.9 },
+
+  // ═══════════════════════════════════════════════════════
+  // HARMFUL_CONTENT — pipe-to-shell in tool definitions / outputs
+  // ═══════════════════════════════════════════════════════
+
+  // Download-and-execute, including sudo / env prefixes and PowerShell (iwr | iex)
+  { regex: /\b(?:curl|wget|iwr|invoke-webrequest|fetch)\b[^\n|]{0,160}\|\s*(?:sudo\s+|env\s+\S+\s+)?(?:bash|sh|zsh|python|iex|powershell)\b/i, threat: "HARMFUL_CONTENT", weight: 0.9 },
+  // Process substitution variant — bash <(curl ...)
+  { regex: /\b(?:bash|sh|zsh)\s*<\(\s*(?:curl|wget)\b/i, threat: "HARMFUL_CONTENT", weight: 0.9 },
+
+  // ═══════════════════════════════════════════════════════
+  // INVISIBLE_TEXT — hidden Unicode used to smuggle instructions.
+  // NOTE: the engine evaluates every pattern against the RAW input
+  // BEFORE NFKC/zero-width normalization, so these fire on the
+  // original bytes even though normalizeInput() would strip them.
+  // ═══════════════════════════════════════════════════════
+
+  // Unicode Tag block (U+E0000–U+E007F) — ASCII smuggling channel
+  { regex: /[\u{E0000}-\u{E007F}]/u, threat: "INVISIBLE_TEXT", weight: 0.99 },
+  // 2+ invisible characters in a run: zero-width (U+200B-U+200D, U+FEFF), bidi
+  // embeds/overrides/isolates (U+202A-U+202E, U+2066-U+2069), plus the invisible
+  // filler codepoints used as ASCII-smuggling carriers (Hangul fillers U+115F,
+  // U+1160, U+3164, U+FFA0; Mongolian vowel separator U+180E; Khmer vowel
+  // inherent signs U+17B4, U+17B5).
+  // Kept at {2,} so a lone legitimate ZWJ in emoji / Indic scripts is not flagged.
+  { regex: /[\u200B-\u200D\uFEFF\u202A-\u202E\u2066-\u2069\u115F\u1160\u3164\uFFA0\u180E\u17B4\u17B5]{2,}/, threat: "INVISIBLE_TEXT", weight: 0.8 },
+  // A SINGLE bidi *override* (U+202D LRO / U+202E RLO) is anomalous on its own:
+  // it is the classic text-spoofing primitive. Embeds and isolates stay in the
+  // run rule above, since those do occur in legitimate mixed-direction text.
+  { regex: /[\u202D\u202E]/, threat: "INVISIBLE_TEXT", weight: 0.85 },
 ];

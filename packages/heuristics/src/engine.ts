@@ -8,7 +8,16 @@ import type { HeuristicResult, PatternMatch, ThreatType } from "./types.js";
  * callers that need offsets should keep using the raw string.
  */
 function normalizeInput(s: string): string {
-  return s.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "");
+  return (
+    s
+      .normalize("NFKC")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      // Strip SQL-style inline comments so comment-spliced payloads
+      // (UN + inline comment + ION SELECT) normalize back into a matchable
+      // form and hit the SQL_INJECTION rule. The raw pass
+      // still runs first, so INVISIBLE_TEXT rules see the original bytes.
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+  );
 }
 
 /**
