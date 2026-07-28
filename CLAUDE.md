@@ -149,12 +149,17 @@ NODE_ENV=development
 
 ## Pricing tiers
 
+**Source of truth: `apps/api/src/config/plans.ts`.** The table below mirrors it.
+`scripts/check-docs.sh` compares that file against the public pricing page and
+the homepage, and fails the build if they diverge. If you change pricing, change
+`plans.ts` first, then the site, then this table. Never the other way round.
+
 | Plan | Price | Scans/mo | Overage |
 |---|---|---|---|
 | FREE | $0 | 1,000 | Hard cutoff at limit |
-| STARTER | $19/mo | 15,000 | $0.003/scan |
-| PRO | $59/mo | 75,000 | $0.002/scan |
-| SCALE | $199/mo | 400,000 | $0.001/scan |
+| STARTER | $10/mo | 10,000 | $0.002/scan |
+| PRO | $29/mo | 50,000 | $0.001/scan |
+| SCALE | $89/mo | 200,000 | $0.0005/scan |
 
 ---
 

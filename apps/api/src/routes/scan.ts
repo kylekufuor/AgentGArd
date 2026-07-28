@@ -8,6 +8,7 @@ import { generateBlockResponse } from "../lib/blockResponse.js";
 import { sendQuotaWarningEmail } from "../lib/email.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { rateLimitMiddleware } from "../middleware/rateLimit.js";
+import { getPlan } from "../config/plans.js";
 
 export const scanRouter = Router();
 
@@ -26,14 +27,6 @@ const THREAT_TYPES = [
 ] as const;
 
 const SURFACES = ["input", "tool_definition", "tool_output"] as const;
-
-const PLAN_LIMITS: Record<string, number> = {
-  FREE: 1000,
-  STARTER: 10000,
-  PRO: 50000,
-  SCALE: 200000,
-  ENTERPRISE: Infinity,
-};
 
 const scanBodySchema = z.object({
   input: z
@@ -69,11 +62,12 @@ scanRouter.post(
     const apiKey = req.apiKey!;
 
     // Check quota
-    const plan = user.plan ?? "FREE";
+    const planConfig = getPlan(user.plan);
+    const plan = planConfig.id;
     const now = new Date();
     const periodStart = startOfMonth(now);
     const periodEnd = endOfMonth(now);
-    const scansLimit = PLAN_LIMITS[plan] ?? PLAN_LIMITS.FREE;
+    const scansLimit = planConfig.includedScans;
 
     const usage = await db.usageRecord.findFirst({
       where: {
@@ -85,7 +79,7 @@ scanRouter.post(
 
     const scansUsed = usage?.scansUsed ?? 0;
 
-    if (plan === "FREE" && scansUsed >= scansLimit) {
+    if (planConfig.hardCutoffAtLimit && scansUsed >= scansLimit) {
       sendError(res, ERRORS.QUOTA_EXCEEDED());
       return;
     }

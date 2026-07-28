@@ -1,5 +1,17 @@
 const ENTRIES = [
   {
+    version: "1.9.2",
+    date: "July 2026",
+    title: "The pricing check on our build now actually checks pricing",
+    items: [
+      "Plan limits now live in one typed config file that the API reads at request time. Scan quota, overage rate, and the free plan hard stop are defined once instead of being copied into each route",
+      "The build check that compares the free plan limit in the API against the number published on the pricing page was silently passing on every run because it read a directory that did not exist. It now reads the real config, normalizes commas, and fails the build when the two numbers differ",
+      "If either number cannot be read, the check now fails instead of reporting success. A check that cannot verify anything is a failure, not a pass",
+      "The homepage sentence about free scans is checked against the same source, which is where the incorrect 5,000 figure shipped from",
+      "No pricing changed. Free is 1,000 scans a month, Starter 10,000, Pro 50,000, Scale 200,000, exactly as before",
+    ],
+  },
+  {
     version: "1.9.1",
     date: "July 2026",
     title: "Fewer false positives, measured on real MCP servers",

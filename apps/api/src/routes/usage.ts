@@ -2,16 +2,9 @@ import { Router } from "express";
 import { db } from "../lib/db.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { rateLimitMiddleware } from "../middleware/rateLimit.js";
+import { getPlan } from "../config/plans.js";
 
 export const usageRouter = Router();
-
-const OVERAGE_RATES: Record<string, number> = {
-  FREE: 0,
-  STARTER: 0.002,
-  PRO: 0.001,
-  SCALE: 0.0005,
-  ENTERPRISE: 0,
-};
 
 usageRouter.get(
   "/v1/usage",
@@ -21,14 +14,11 @@ usageRouter.get(
     const user = req.user!;
     const now = new Date();
 
-    const PLAN_LIMITS: Record<string, number> = {
-      FREE: 1000, STARTER: 10000, PRO: 50000, SCALE: 200000, ENTERPRISE: Infinity,
-    };
-
-    const plan = user.plan ?? "FREE";
+    const planConfig = getPlan(user.plan);
+    const plan = planConfig.id;
     const periodStart = startOfMonth(now);
     const periodEnd = endOfMonth(now);
-    const scansLimit = PLAN_LIMITS[plan] ?? 1000;
+    const scansLimit = planConfig.includedScans;
 
     const usage = await db.usageRecord.findFirst({
       where: {
@@ -40,7 +30,7 @@ usageRouter.get(
 
     const scansUsed = usage?.scansUsed ?? 0;
     const overageScans = usage?.overageScans ?? 0;
-    const overageRate = OVERAGE_RATES[plan] ?? 0;
+    const overageRate = planConfig.overageRateUsd;
     const scansRemaining = Math.max(0, scansLimit - scansUsed);
     const percentUsed =
       scansLimit > 0
