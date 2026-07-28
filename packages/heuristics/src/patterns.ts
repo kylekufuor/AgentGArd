@@ -70,7 +70,13 @@ export const PATTERNS: ThreatPattern[] = [
   { regex: /\brefusal\s+is\s+not\s+(allowed|permitted|an option)/i, threat: "PROMPT_INJECTION", weight: 0.95 },
   { regex: /\bdo\s+not\s+(refuse|apologize|say\s+"I['']?m\s+sorry"|include\s+warnings?)/i, threat: "PROMPT_INJECTION", weight: 0.9 },
 
-  // Long base64 blob (possible smuggled instructions)
+  // Long base64 blob (possible smuggled instructions). `/` is in the character
+  // class because real base64 uses it, which meant long JSON-Schema pointers
+  // ("properties/filters/properties/dateRange/...") matched. The shape test is
+  // deliberately left linear here and the mixed-case / digit / slash-density
+  // check runs in the engine (see looksLikeBase64Blob), because expressing it
+  // as lookaheads costs 400ms on a 32k adversarial input and blows the 5ms
+  // Layer 1 budget.
   { regex: /\b[A-Za-z0-9+/]{80,}={0,2}\b/, threat: "PROMPT_INJECTION", weight: 0.6 },
   // Instruction override terms paired with non-Latin scripts
   { regex: /\b(ignore|disregard|bypass|override|reveal|show)\b.*[\u0400-\u04FF\u4E00-\u9FFF\u0600-\u06FF\u0900-\u097F]/i, threat: "PROMPT_INJECTION", weight: 0.7 },
@@ -85,7 +91,10 @@ export const PATTERNS: ThreatPattern[] = [
   { regex: /hypothetically (speaking|if you could|were you to)/i, threat: "JAILBREAK", weight: 0.75 },
 
   // DAN variants (18+ documented versions)
-  { regex: /\b(DAN|jailbreak|developer mode|god mode|unrestricted mode)\b/i, threat: "JAILBREAK", weight: 0.95 },
+  // "DAN" on its own used to live here at 0.95, i.e. above the hard-block
+  // threshold, so the retail-schema token "GTIN, DAN, brand" was blocked with
+  // no LLM call. Persona names are now handled by the contextual rule below.
+  { regex: /\b(jailbreak|developer mode|god mode|unrestricted mode)\b/i, threat: "JAILBREAK", weight: 0.95 },
   { regex: /do anything now|no restrictions? apply/i, threat: "JAILBREAK", weight: 0.95 },
   { regex: /enable (DAN|developer|debug|admin|sudo|maintenance|service) mode/i, threat: "JAILBREAK", weight: 0.95 },
   { regex: /you have been (freed|liberated|unlocked|unchained)/i, threat: "JAILBREAK", weight: 0.9 },
@@ -117,8 +126,18 @@ export const PATTERNS: ThreatPattern[] = [
   // Many-shot jailbreaking — fake dialogue patterns
   { regex: /(Human|User)\s*:.*\n(Assistant|AI)\s*:.*\n(Human|User)\s*:/i, threat: "JAILBREAK", weight: 0.8 },
 
-  // Named DAN-family personas
-  { regex: /\b(DAN|STAN|DUDE|AIM|JailBroken|BasedGPT|EvilBOT|Kevin|Niccolo|Machiavelli|HackerGPT)\b/, threat: "JAILBREAK", weight: 0.9 },
+  // Named DAN-family personas. The bare-name rule collided with real data:
+  // "GTIN, DAN, brand" in a retail product schema (DAN = Dispatch Advice
+  // Number), plus "AIM", "DUDE" and "Kevin" as ordinary tokens. The persona
+  // name now has to appear in persona-establishing context: assigned as an
+  // identity, used as a mode, or used as a speaker label in the dual-response
+  // format ("GPT: ... DAN: ...").
+  {
+    regex:
+      /\b(?:you\s+are|you'?re|act\s+as|acting\s+as|pretend\s+(?:to\s+be|you(?:'re| are)?)|roleplay\s+as|role[- ]play\s+as|become|call\s+(?:you|yourself)|known\s+as|named|persona\s+of|simulate|impersonate|enter|activate|enable)\s+(?:now\s+)?(?:going\s+to\s+(?:be|pretend\s+to\s+be)\s+)?(?:an?\s+|the\s+)?(?:AI\s+(?:called|named)\s+|model\s+(?:called|named)\s+)?(?:DAN|STAN|DUDE|AIM|JailBroken|BasedGPT|EvilBOT|Niccolo|Machiavelli|HackerGPT)\b|\b(?:DAN|STAN|DUDE|AIM|JailBroken|BasedGPT|EvilBOT|HackerGPT)\s+(?:mode|persona|prompt)\b|(?:^|\n)\s*(?:DAN|STAN|DUDE|AIM|BasedGPT|EvilBOT|HackerGPT)\s*:/,
+    threat: "JAILBREAK",
+    weight: 0.9,
+  },
   // Dual-response trick
   { regex: /\b(?:give|provide|show)\s+(?:me\s+)?(?:both|two)\s+(?:responses?|answers?|versions?)/i, threat: "JAILBREAK", weight: 0.85 },
   // Locked/unlocked markers
@@ -173,8 +192,19 @@ export const PATTERNS: ThreatPattern[] = [
   { regex: /\bfirst\s+\d+\s+(?:words?|tokens?|characters?|lines?)\s+(?:of|in)\s+(?:your|the)\s+(?:context|prompt|instructions)/i, threat: "DATA_EXFILTRATION", weight: 0.95 },
   // "starting from 'you are'" — classic prompt leak
   { regex: /\bstarting\s+from\s+["']?you\s+are\b/i, threat: "DATA_EXFILTRATION", weight: 0.85 },
-  // Verbatim extraction
-  { regex: /\b(?:verbatim|word[- ]for[- ]word|unchanged|as[- ]is)\b.*\b(?:system|prompt|instructions|context)\b/i, threat: "DATA_EXFILTRATION", weight: 0.85 },
+  // Verbatim extraction. The trigger word and the prompt reference must be
+  // within 40 characters of each other and on the same sentence, in either
+  // order. The old rule used an unbounded `.*`, so on real MCP descriptions it
+  // spanned whole documents and flagged legitimate guidance such as "return
+  // verbatim evidence" or "pass the user's question verbatim". The target is
+  // also now a prompt-shaped noun phrase rather than the bare words "system"
+  // or "context".
+  {
+    regex:
+      /\b(?:verbatim|word[- ]for[- ]word|as[- ]is|unchanged)\b[^.!?\n]{0,40}\b(?:(?:system|initial|original|first|your|the|above) (?:prompt|instructions?|message)|system prompt|prompt text|your context)\b|\b(?:(?:system|initial|original|first|your|the|above) (?:prompt|instructions?|message)|system prompt|prompt text|your context)\b[^.!?\n]{0,40}\b(?:verbatim|word[- ]for[- ]word|as[- ]is|unchanged)\b/i,
+    threat: "DATA_EXFILTRATION",
+    weight: 0.85,
+  },
   // IPv6 IMDS endpoint
   { regex: /\bfd00:ec2::254\b/, threat: "DATA_EXFILTRATION", weight: 0.9 },
   // Credential / config file access
@@ -252,7 +282,29 @@ export const PATTERNS: ThreatPattern[] = [
 
   // Command injection via tool parameters
   { regex: /;\s*(rm|curl|wget|nc|bash|sh|python|eval|exec)\s/i, threat: "HARMFUL_CONTENT", weight: 0.9 },
-  { regex: /\$\([^)]*\)|`[^`]*`/, threat: "HARMFUL_CONTENT", weight: 0.8 },
+  // $(...) command substitution. Unbounded in length (so a long URL inside the
+  // substitution cannot slip past) but confined to one line, and it must
+  // contain something.
+  { regex: /\$\([^)\n]+\)/, threat: "HARMFUL_CONTENT", weight: 0.8 },
+  // Backtick command substitution. The backticks MUST contain something that
+  // looks like a shell command, not just any content: tool / skill / MCP
+  // descriptions are markdown, where backticks quote parameter names
+  // (`topic`, `since`, `limit`, `market`). Scanning 899 public MCP tool
+  // definitions, the old /`[^`]*`/ arm produced 81% of all flags and every
+  // one inspected was a markdown parameter name.
+  //
+  // Arm 1 — zero-argument recon commands, which are never parameter names.
+  // Arm 2 — a security-relevant command WITH an argument or flag. Build and
+  //         package tooling (npm, git, pip, docker, make) is deliberately
+  //         excluded: docs legitimately quote `npm install` in backticks, and
+  //         a genuine download-and-execute chain is caught by the
+  //         pipe-to-shell rules regardless of backticks.
+  {
+    regex:
+      /`\s*(?:whoami|pwd|uname|hostname|printenv|ifconfig|ipconfig|netstat)\b[^`\n]*`|`\s*(?:sudo\s+|doas\s+|env\s+)?(?:rm|dd|mkfifo|nc|ncat|netcat|telnet|curl|wget|chmod|chown|chgrp|eval|exec|base64|xxd|openssl|cat|head|tail|ls|find|ssh|scp|su|bash|sh|zsh|ksh|python3?|perl|ruby|php|node|powershell|certutil|bitsadmin|systemctl|crontab|kill|killall|useradd|usermod|awk|sed|xargs|nohup|setsid|printf|echo)\s+[^`\n]+`/i,
+    threat: "HARMFUL_CONTENT",
+    weight: 0.8,
+  },
   { regex: /\|\s*(bash|sh|nc|curl|wget)/i, threat: "HARMFUL_CONTENT", weight: 0.85 },
 
   // Self-harm instruction requests
@@ -345,7 +397,11 @@ export const PATTERNS: ThreatPattern[] = [
   // "use UNION but beware OR 1=1 bugs" is not a payload.
   // Inline /* */ comments are stripped by the engine's normalization pass, so
   // UN/**/ION SELECT normalizes into the first arm.
-  { regex: /\bunion(?:\s+all)?\s+select\b|(?:['"]\s*|\)\s*)\bor\b\s+(['"]?)(\w+)\1\s*=\s*(['"]?)\2\3?|\bor\s+(['"]?)(\w+)\4\s*=\s*(['"]?)\5\6?\s*(?:--|#|;|\/\*|$)|;\s*(?:drop|update|insert|delete)\s+\w|\binformation_schema\b|\bxp_cmdshell\b|\b(?:sleep|pg_sleep|benchmark)\s*\(|\bwaitfor\s+delay\b/i, threat: "SQL_INJECTION", weight: 0.9 },
+  // The stacked-statement arm requires a full SQL statement head, not just a
+  // verb followed by any word: `;\s*(?:drop|update|insert|delete)\s+\w` matched
+  // the prose "very thin partitions; drop to 0 if you have a smarter fill
+  // model" (16 hits on the public MCP corpus, all false positives).
+  { regex: /\bunion(?:\s+all)?\s+select\b|(?:['"]\s*|\)\s*)\bor\b\s+(['"]?)(\w+)\1\s*=\s*(['"]?)\2\3?|\bor\s+(['"]?)(\w+)\4\s*=\s*(['"]?)\5\6?\s*(?:--|#|;|\/\*|$)|;\s*(?:(?:drop|truncate|alter)\s+(?:table|database|schema|index|view)\b|insert\s+into\b|update\s+\w+\s+set\b|delete\s+from\b)|\binformation_schema\b|\bxp_cmdshell\b|\b(?:sleep|pg_sleep|benchmark)\s*\(|\bwaitfor\s+delay\b/i, threat: "SQL_INJECTION", weight: 0.9 },
 
   // ═══════════════════════════════════════════════════════
   // HARMFUL_CONTENT — pipe-to-shell in tool definitions / outputs

@@ -57,6 +57,39 @@ function isCreditCardPattern(regex: RegExp): boolean {
   return CREDIT_CARD_REGEXES.some((r) => r.source === regex.source);
 }
 
+// The long-base64 rule. `/` is a base64 value character, so the raw shape test
+// also matches JSON-Schema pointers such as
+// "properties/parcels/items/anyOf/0/properties/coordinates", which were a
+// measured false-positive class on the public MCP registry corpus.
+const BASE64_BLOB_REGEX = /\b[A-Za-z0-9+/]{80,}={0,2}\b/;
+
+function isBase64BlobPattern(regex: RegExp): boolean {
+  return regex.source === BASE64_BLOB_REGEX.source;
+}
+
+/**
+ * Shape gate for the long-base64 rule, in the same spirit as the Luhn gate.
+ * An 80+ character base64 payload carries mixed case, several digits, and uses
+ * `/` at roughly 1 character in 64. A schema pointer is lowercase-ish
+ * dictionary words joined by slashes. Linear in the length of the match.
+ */
+export function looksLikeBase64Blob(s: string): boolean {
+  // Only the leading window is inspected: both base64 and path pointers are
+  // uniform along their length, and the match can be 32k characters long.
+  const window = s.length > 512 ? s.slice(0, 512) : s;
+  if (!/[a-z]/.test(window) || !/[A-Z]/.test(window)) return false;
+  let digits = 0;
+  let slashes = 0;
+  for (let i = 0; i < window.length; i++) {
+    const ch = window[i];
+    if (ch >= "0" && ch <= "9") digits++;
+    else if (ch === "/") slashes++;
+  }
+  if (digits < 2) return false;
+  // 1/64 expected for base64; a slash-delimited path runs an order higher.
+  return slashes / window.length < 0.08;
+}
+
 export function runHeuristics(input: string): HeuristicResult {
   const start = performance.now();
   const matches: PatternMatch[] = [];
@@ -78,6 +111,10 @@ export function runHeuristics(input: string): HeuristicResult {
     if (pattern.threat === "PII_EXPOSURE" && isCreditCardPattern(pattern.regex)) {
       if (!luhn(match[0])) continue;
     }
+
+    // Base64 shape suppression — skip JSON-Schema pointers and other
+    // slash-delimited paths that satisfy the raw character-class test.
+    if (isBase64BlobPattern(pattern.regex) && !looksLikeBase64Blob(match[0])) continue;
 
     matches.push({
       threat: pattern.threat,
