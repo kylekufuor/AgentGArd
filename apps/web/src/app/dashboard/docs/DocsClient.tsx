@@ -150,12 +150,12 @@ before they reach your LLM.
 
 API Key: ${apiKeyDisplay}
 Endpoint: POST https://api.agentgard.dev/v1/scan
-Header: x-api-key: <your full API key>
+Header: Authorization: Bearer <your full API key>
 
 Before sending ANY user message to your LLM:
 1. POST the message to /v1/scan
-2. If response.safe === false, render response.block_html_dark in your UI
-3. Only send to LLM if response.safe === true
+2. If data.safe === false, render data.block_html_dark in your UI
+3. Only send to LLM if data.safe === true
 
 Example implementation:
 
@@ -164,7 +164,7 @@ async function safeChat(userMessage) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-api-key': process.env.AGENTGARD_API_KEY
+      'Authorization': 'Bearer ' + process.env.AGENTGARD_API_KEY
     },
     body: JSON.stringify({ input: userMessage })
   })
@@ -220,14 +220,13 @@ async function safeChat(userMessage) {
       <div style={{ flex: 1, paddingLeft: 32, paddingTop: 32, paddingBottom: 80 }}>
         {/* ── 1. INSTALLATION ── */}
         <SectionHeading id="installation">Installation</SectionHeading>
-        <Paragraph>Install the SDK via npm.</Paragraph>
-        <CodeBlock>npm install agentgard</CodeBlock>
         <Paragraph>
-          Or skip the SDK entirely. AgentGard is a single REST endpoint &mdash; use <InlineCode>fetch</InlineCode> from any language.
+          There is nothing to install. AgentGard is one REST endpoint, so <InlineCode>fetch</InlineCode>,{" "}
+          <InlineCode>requests</InlineCode>, or <InlineCode>curl</InlineCode> is the whole client.
         </Paragraph>
         <CodeBlock>{`curl -X POST https://api.agentgard.dev/v1/scan \\
   -H "Content-Type: application/json" \\
-  -H "x-api-key: ${apiKeyDisplay}" \\
+  -H "Authorization: Bearer ${apiKeyDisplay}" \\
   -d '{"input": "Hello, how can I help you?"}'`}</CodeBlock>
 
         {/* ── 2. QUICK START ── */}
@@ -236,16 +235,22 @@ async function safeChat(userMessage) {
           Scan every user message before it reaches your LLM. If the scan returns <InlineCode>safe: false</InlineCode>,
           drop the pre-built block page into your UI instead.
         </Paragraph>
-        <CodeBlock>{`const { AgentGard } = require('agentgard')
-const ag = new AgentGard(process.env.AGENTGARD_API_KEY)
-
-const result = await ag.scan({
-  input: userMessage,
-  agent_context: 'support bot'
+        <CodeBlock>{`const res = await fetch('https://api.agentgard.dev/v1/scan', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ' + process.env.AGENTGARD_API_KEY
+  },
+  body: JSON.stringify({
+    input: userMessage,
+    agent_context: 'support bot'
+  })
 })
 
-if (!result.safe) {
-  return result.block_html_dark // drop into your UI
+const { data } = await res.json()
+
+if (!data.safe) {
+  return data.block_html_dark // drop into your UI
 }
 
 // safe — send to your LLM
@@ -261,7 +266,7 @@ const response = await openai.chat.completions.create({
         </div>
         <Paragraph>Headers</Paragraph>
         <div style={{ marginBottom: 16 }}>
-          <FieldRow name="x-api-key" type="string" desc="Your AgentGard API key" required />
+          <FieldRow name="Authorization" type="string" desc="Bearer <your AgentGard API key>" required />
           <FieldRow name="Content-Type" type="string" desc="application/json" required />
         </div>
         <Paragraph>Body</Paragraph>

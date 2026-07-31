@@ -23,7 +23,8 @@
     "react-dom": "19.2.4",
     "resend": "^4.8.0",
     "stripe": "^17.7.0",
-    "svix": "^1.90.0"
+    "svix": "^1.90.0",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

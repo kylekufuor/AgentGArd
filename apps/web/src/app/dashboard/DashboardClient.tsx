@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { FirstRunQuickStart } from "@/components/FirstRunQuickStart";
 
 type ApiKey = {
   id: string;
@@ -61,7 +62,6 @@ export function DashboardClient({
   const [deleteTarget, setDeleteTarget] = useState<ApiKey | null>(null);
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
   const [portalLoading, setPortalLoading] = useState(false);
-  const [copiedQuickStart, setCopiedQuickStart] = useState(false);
   const [hoveredTooltip, setHoveredTooltip] = useState<string | null>(null);
   const [keysOpen, setKeysOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
@@ -75,6 +75,11 @@ export function DashboardClient({
   useEffect(() => { localStorage.setItem("dashboard-keys-open", String(keysOpen)); }, [keysOpen]);
   useEffect(() => { localStorage.setItem("dashboard-mcp-open", String(mcpOpen)); }, [mcpOpen]);
   const [revealedKeyId, setRevealedKeyId] = useState<string | null>(null);
+  // Decided once per page load. A scan run from the card refreshes server data,
+  // and without this the card would unmount mid-celebration and take the verdict
+  // the user just earned with it. It is gone on the next visit.
+  const [showFirstRun] = useState(scansUsed === 0 || threatsBlocked === 0);
+
 
   const usagePercent = scansLimit > 0 ? Math.min((scansUsed / scansLimit) * 100, 100) : 0;
   const firstLiveKey = apiKeys.find((k) => k.environment === "LIVE");
@@ -176,109 +181,19 @@ export function DashboardClient({
   return (
     <div style={{ maxWidth: 900, margin: "0 auto" }}>
 
-      {/* ━━━ Quick Start Card ━━━ */}
-      {scansUsed === 0 && (
-        <div style={{ marginBottom: 24 }}>
-          <div
-            className="ag-animate ag-delay-1"
-            style={{
-              background: "var(--bg-card-glass-heavy)",
-              border: "1px solid rgba(246,130,31,0.25)",
-              borderRadius: 12,
-              padding: "20px 24px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-              <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-                <div style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 10,
-                  background: "rgba(246,130,31,0.15)",
-                  border: "1px solid rgba(246,130,31,0.3)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6821F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                    <polyline points="9 12 11 14 15 10" />
-                  </svg>
-                </div>
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                    <span style={{ fontSize: "var(--text-section-title)", fontWeight: 600, color: "var(--text-heading)", fontFamily: "var(--font-display)" }}>
-                      Make your first scan
-                    </span>
-                    <span style={{
-                      fontSize: "var(--text-badge)",
-                      fontFamily: "var(--font-mono), monospace",
-                      color: "#F6821F",
-                      background: "rgba(246,130,31,0.15)",
-                      border: "1px solid rgba(246,130,31,0.3)",
-                      padding: "2px 8px",
-                      borderRadius: 20,
-                      letterSpacing: "0.05em",
-                    }}>
-                      STEP 1 OF 3
-                    </span>
-                  </div>
-                  <p style={{ fontSize: "var(--text-body-sm)", color: "var(--text-secondary)", margin: "0 0 14px", lineHeight: 1.5 }}>
-                    Copy your API key and run one scan to see AgentGard protect your agent in real time.
-                  </p>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <button
-                      onClick={async () => {
-                        if (firstLiveKey) {
-                          await navigator.clipboard.writeText(`ag_live_${"*".repeat(20)}${firstLiveKey.keyPreview}`);
-                          setCopiedQuickStart(true);
-                          setTimeout(() => setCopiedQuickStart(false), 2000);
-                        }
-                      }}
-                      style={{
-                        background: "#F6821F",
-                        color: "#fff",
-                        border: "none",
-                        padding: "7px 16px",
-                        borderRadius: 8,
-                        fontSize: "var(--text-body-sm)",
-                        fontWeight: 500,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {copiedQuickStart ? "Copied!" : "Copy API Key"}
-                    </button>
-                    <a
-                      href="/dashboard/docs"
-                      style={{
-                        background: "var(--btn-ghost-bg)",
-                        color: "var(--text-secondary)",
-                        border: "1px solid var(--border-input-glass)",
-                        padding: "7px 16px",
-                        borderRadius: 8,
-                        fontSize: "var(--text-body-sm)",
-                        cursor: "pointer",
-                        textDecoration: "none",
-                        display: "inline-block",
-                      }}
-                    >
-                      View Quick Start &rarr;
-                    </a>
-                  </div>
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: 6, flexShrink: 0, marginTop: 2 }}>
-                <div style={{ width: 20, height: 4, borderRadius: 2, background: "#F6821F" }} />
-                <div style={{ width: 20, height: 4, borderRadius: 2, background: "var(--border-input-glass)" }} />
-                <div style={{ width: 20, height: 4, borderRadius: 2, background: "var(--border-input-glass)" }} />
-              </div>
-            </div>
-          </div>
-          <div style={{ marginTop: 8, paddingLeft: 4 }}>
-            <span style={{ fontSize: "var(--text-label)", color: "var(--text-label-faint)" }}>This card disappears after your first scan.</span>
-          </div>
-        </div>
+      {/* ━━━ First-run quick start ━━━ */}
+      {showFirstRun && (
+        <FirstRunQuickStart
+          apiKeys={apiKeys.map((k) => ({
+            id: k.id,
+            name: k.name,
+            environment: k.environment,
+            keyPreview: k.keyPreview,
+          }))}
+          scansUsed={scansUsed}
+          threatsBlocked={threatsBlocked}
+          onScanRecorded={() => router.refresh()}
+        />
       )}
 
       {/* ━━━ Stats Cards ━━━ */}

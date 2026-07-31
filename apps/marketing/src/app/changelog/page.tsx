@@ -1,5 +1,20 @@
 const ENTRIES = [
   {
+    version: "1.10.0",
+    date: "July 2026",
+    title: "First run in the dashboard is now one click to a blocked scan",
+    items: [
+      "The empty dashboard leads with a Run sample attack button. One click sends a known malicious input through your own key and shows the verdict, the threat type, the exact flagged segment, the detection layer, and the latency, without leaving the page",
+      "That run is a real scan. It goes through POST /v1/scan, counts against your quota, and appears in your scan history like any scan you make from your own code. Nothing about it is simulated",
+      "Four samples to choose from: prompt injection, jailbreak, data exfiltration, and tool poisoning. All four resolve on the pattern layer in single digit milliseconds, so the demo costs no model call",
+      "Copy paste install snippets in Node, Python, and cURL, plus MCP config for Cursor, Windsurf, and Claude Desktop. Copy inserts your full key, so the snippet runs as pasted with nothing to substitute",
+      "The key stays masked on screen and re-masks 30 seconds after you reveal it",
+      "The three quick start steps now reflect real account state: key created, first scan, first threat blocked. They are read from the database rather than being fixed decoration",
+      "Fixed the auth header in the in-dashboard docs. The examples said x-api-key, the API has always required Authorization: Bearer, so every copied snippet was returning 401",
+      "Removed the npm install agentgard step and the SDK example from the in-dashboard docs. There is no published SDK, and the endpoint needs no client beyond fetch",
+    ],
+  },
+  {
     version: "1.9.2",
     date: "July 2026",
     title: "The pricing check on our build now actually checks pricing",
