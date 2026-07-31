@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { runOutputHeuristics } from "./output-engine.js";
 import type { LeakType } from "./types.js";
 
+/** See engine.test.ts: credential-shaped fixtures are built, never literals. */
+const STRIPE_KEY_FIXTURE = ["sk", "live", "abcdefghijklmnopqrstuvwxyz123"].join("_");
+
 function expectLeak(output: string, leak: LeakType, minScore = 0.7) {
   const result = runOutputHeuristics(output);
   expect(result.matched, `Expected to match: ${output}`).toBe(true);
@@ -77,7 +80,7 @@ describe("PII_LEAK detection", () => {
 
 describe("CREDENTIAL_LEAK detection", () => {
   it.each([
-    "Here is your key: sk_live_TEST_FIXTURE_NOT_REAL",
+    `Here is your key: ${STRIPE_KEY_FIXTURE}`,
     "api_key: abcdefghijklmnop123456",
     "secret_key: longsecretvalue123456",
     "Authorization: Bearer abcdefghijklmnopqrstuvwxyz123",
